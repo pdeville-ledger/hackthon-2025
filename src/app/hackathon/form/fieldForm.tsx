@@ -131,11 +131,11 @@ const FieldForm = ({ field, form, index, operation }: Props) => {
           <FieldLabelInput form={form} index={index} />
           <FieldRequiredSwitch form={form} index={index} />
           <FieldSelector field={field} form={form} index={index} />
-          <div className="rounded-lg bg-muted bg-purple-200 p-4 text-purple-600">
+          <div className="rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
             <div className="flex items-center gap-2">
               <AIRecommendationIcon />
-              <span className="font-bold">AI recommendation:</span> This field
-              is because
+              <span className="font-semibold">AI recommendation:</span> This
+              field is because
             </div>
           </div>
           <Button size="lg" className="rounded-full py-3">

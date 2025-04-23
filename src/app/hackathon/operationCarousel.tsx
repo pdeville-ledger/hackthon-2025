@@ -151,9 +151,15 @@ const OperationCarousel = ({ data }: OperationCarouselProps) => {
 
   return (
     <FormProvider {...form}>
-      <div className="mx-auto flex flex-col">
-        <Carousel setApi={setApi}>
-          <CarouselContent>
+      <div>
+        <Carousel
+          setApi={setApi}
+          opts={{
+            align: "start",
+          }}
+          className="w-full"
+        >
+          <CarouselContent className="">
             {fullOperationScreens.map((screen, index) => (
               <CarouselItem key={index} className="basis-1/3">
                 <Device.Frame>{screen}</Device.Frame>
@@ -161,7 +167,7 @@ const OperationCarousel = ({ data }: OperationCarouselProps) => {
             ))}
           </CarouselContent>
         </Carousel>
-        <div className="mx-auto flex flex-row items-center gap-4 p-2">
+        <div className="mx-auto flex flex-row items-center justify-center gap-4 p-2">
           {fullOperationScreens.map((_, index) => (
             <div
               key={"carrousel-thumbnail-" + index}

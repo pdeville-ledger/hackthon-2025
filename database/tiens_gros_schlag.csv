@@ -1,0 +1,642 @@
+TARGET_CONTRACT_ADDRESS,SELECTOR,ERC7730_JSON,TX_SIGNER,TX_HASH_EXAMPLE,FUNCTION_BODY,ERC7730_JSON_POST_PROCESSED
+0x66a9893cc07d91d95644aedd05d03f95e1dba8af,0x3593564c,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Commands"",""path"":""#.commands""},{""format"":""raw"",""label"":""Inputs"",""path"":""#.inputs.[]""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""#.deadline""}],""intent"":""execute"",""required"":[]}",0xd98b44a76656bdaf40c21e1cfcb9a2746ef0d407,0x002f2afbffe8e634d411b849f017e716add5c219cc4e5f39492179b06dd38a5f,"function execute(bytes calldata commands, bytes[] calldata inputs, uint256 deadline)
+        external
+        payable
+        checkDeadline(deadline)
+    {
+        execute(commands, inputs);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Commands"",""path"":""#.commands""},{""format"":""raw"",""label"":""Inputs"",""path"":""#.inputs.[]""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""#.deadline""}],""intent"":""execute"",""required"":[]}"
+0xa5e7417f17bc4ff78395b8a185366554159e5883,0x2e7ba6ef,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Index"",""path"":""#.index""},{""format"":""addressName"",""label"":""Recipient"",""path"":""#.account"",""types"":[""eoa"",""wallet""]},{""format"":""tokenAmount"",""label"":""Cumulative amount"",""params"":{""tokenPath"":""0x3f80b1c54ae920be41a77f8b902259d48cf24ccf""},""path"":""#.cumulativeAmount""},{""format"":""raw"",""label"":""Merkle proof"",""path"":""#.merkleProof.[]""}],""intent"":""claim"",""required"":[""#.index"",""#.account"",""#.cumulativeAmount"",""#.merkleProof.[]""]}",0x88ecf1e8338fcf8babf8a6f64fce1dc4fbd21c41,0x002cbb6cebe7ed9235a58122f411f482521833c965b69ce3ac1bd28c2a8154a6,"function claim(
+        uint256 index,
+        address account,
+        uint256 cumulativeAmount,
+        bytes32[] calldata merkleProof
+    )
+        external
+        override
+        whenNotPaused
+        nonReentrant
+    {
+        uint256 amountToSend = _processClaim(index, account, cumulativeAmount, merkleProof);
+
+        kernel.safeTransfer(account, amountToSend);
+
+        emit Claimed(index, account, amountToSend);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Index"",""path"":""#.index""},{""format"":""addressName"",""label"":""Recipient"",""path"":""#.account"",""types"":[""eoa"",""wallet""]},{""format"":""tokenAmount"",""label"":""Cumulative amount"",""params"":{""tokenPath"":""0x3f80b1c54ae920be41a77f8b902259d48cf24ccf""},""path"":""#.cumulativeAmount""},{""format"":""raw"",""label"":""Merkle proof"",""path"":""#.merkleProof.[]""}],""intent"":""claim"",""required"":[""#.index"",""#.account"",""#.cumulativeAmount"",""#.merkleProof.[]""]}"
+0x111111125421ca6dc452d289314280a0f8842a65,0x07ed2379,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Executor"",""path"":""#.executor"",""types"":[""contract""]},{""format"":""raw"",""label"":""Swap Description"",""path"":""#.desc""},{""format"":""addressName"",""label"":""Source Token"",""path"":""#.desc.srcToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Destination Token"",""path"":""#.desc.dstToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Source Receiver"",""path"":""#.desc.srcReceiver"",""types"":[""eoa"",""wallet"",""contract""]},{""format"":""addressName"",""label"":""Destination Receiver"",""path"":""#.desc.dstReceiver"",""types"":[""eoa"",""wallet"",""contract""]},{""format"":""tokenAmount"",""label"":""Input Amount"",""params"":{""tokenPath"":""#.desc.srcToken""},""path"":""#.desc.amount""},{""format"":""tokenAmount"",""label"":""Minimum Return Amount"",""params"":{""tokenPath"":""#.desc.dstToken""},""path"":""#.desc.minReturnAmount""},{""format"":""raw"",""label"":""Flags"",""path"":""#.desc.flags""},{""format"":""raw"",""label"":""Data"",""path"":""#.data""}],""intent"":""swap"",""required"":[""#.executor"",""#.desc.srcToken"",""#.desc.dstToken"",""#.desc.amount"",""#.desc.minReturnAmount"",""#.data""]}",0x496b2ef993d1eb9c035f836589a79d4c8ba09a6a,0x00081aea852570579c050e6cee608daa796254e69b819f9a37a32d24046cc8a5,"function swap(
+        IAggregationExecutor executor,
+        SwapDescription calldata desc,
+        bytes calldata data
+    )
+        external
+        payable
+        whenNotPaused()
+        returns (
+            uint256 returnAmount,
+            uint256 spentAmount
+        )
+    {
+        if (desc.minReturnAmount == 0) revert ZeroMinReturn();
+
+        IERC20 srcToken = desc.srcToken;
+        IERC20 dstToken = desc.dstToken;
+
+        bool srcETH = srcToken.isETH();
+        if (desc.flags & _REQUIRES_EXTRA_ETH != 0) {
+            if (msg.value <= (srcETH ? desc.amount : 0)) revert RouterErrors.InvalidMsgValue();
+        } else {
+            if (msg.value != (srcETH ? desc.amount : 0)) revert RouterErrors.InvalidMsgValue();
+        }
+
+        if (!srcETH) {
+            srcToken.safeTransferFromUniversal(msg.sender, desc.srcReceiver, desc.amount, desc.flags & _USE_PERMIT2 != 0);
+        }
+
+        returnAmount = _execute(executor, msg.sender, desc.amount, data);
+        spentAmount = desc.amount;
+
+        if (desc.flags & _PARTIAL_FILL != 0) {
+            uint256 unspentAmount = srcToken.uniBalanceOf(address(this));
+            if (unspentAmount > 1) {
+                // we leave 1 wei on the router for gas optimisations reasons
+                unchecked { unspentAmount--; }
+                spentAmount -= unspentAmount;
+                srcToken.uniTransfer(payable(msg.sender), unspentAmount);
+            }
+            if (returnAmount * desc.amount < desc.minReturnAmount * spentAmount) revert RouterErrors.ReturnAmountIsNotEnough(returnAmount, desc.minReturnAmount * spentAmount / desc.amount);
+        } else {
+            if (returnAmount < desc.minReturnAmount) revert RouterErrors.ReturnAmountIsNotEnough(returnAmount, desc.minReturnAmount);
+        }
+
+        address payable dstReceiver = (desc.dstReceiver == address(0)) ? payable(msg.sender) : desc.dstReceiver;
+        dstToken.uniTransfer(dstReceiver, returnAmount);
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Executor"",""path"":""#.executor"",""types"":[""contract""]},{""format"":""raw"",""label"":""Swap Description"",""path"":""#.desc""},{""format"":""addressName"",""label"":""Source Token"",""path"":""#.desc.srcToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Destination Token"",""path"":""#.desc.dstToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Source Receiver"",""path"":""#.desc.srcReceiver"",""types"":[""eoa"",""wallet"",""contract""]},{""format"":""addressName"",""label"":""Destination Receiver"",""path"":""#.desc.dstReceiver"",""types"":[""eoa"",""wallet"",""contract""]},{""format"":""tokenAmount"",""label"":""Input Amount"",""params"":{""tokenPath"":""#.desc.srcToken""},""path"":""#.desc.amount""},{""format"":""tokenAmount"",""label"":""Minimum Return Amount"",""params"":{""tokenPath"":""#.desc.dstToken""},""path"":""#.desc.minReturnAmount""},{""format"":""raw"",""label"":""Flags"",""path"":""#.desc.flags""},{""format"":""raw"",""label"":""Data"",""path"":""#.data""}],""intent"":""swap"",""required"":[""#.executor"",""#.desc.srcToken"",""#.desc.dstToken"",""#.desc.amount"",""#.desc.minReturnAmount"",""#.data""]}"
+0xc36442b4a4522e871399cd717abdd847ab11fe88,0xac9650d8,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Call Data"",""path"":""data""}],""intent"":""batch"",""required"":[]}",0xebbc1eef2f64604bdc0c72af50f17f71b879d0b6,0x0003cb0f76e4675413ffa562cb89cbe1f588761eb2f5197447ac3f18d1f5cbdc,"function multicall(bytes[] calldata data) public payable override returns (bytes[] memory results) {
+        results = new bytes[](data.length);
+        for (uint256 i = 0; i < data.length; i++) {
+            (bool success, bytes memory result) = address(this).delegatecall(data[i]);
+
+            if (!success) {
+                // Next 5 lines from https://ethereum.stackexchange.com/a/83577
+                if (result.length < 68) revert();
+                assembly {
+                    result := add(result, 0x04)
+                }
+                revert(abi.decode(result, (string)));
+            }
+
+            results[i] = result;
+        }
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Call Data"",""path"":""data""}],""intent"":""batch"",""required"":[]}"
+0x881d40237659c251811cec9c364ef91dc08d300c,0x5f575529,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Aggregator ID"",""path"":""#.aggregatorId""},{""format"":""addressName"",""label"":""Token From"",""path"":""#.tokenFrom"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""#.tokenFrom""},""path"":""#.amount""},{""format"":""raw"",""label"":""Data"",""path"":""#.data""}],""intent"":""swap"",""required"":[""#.tokenFrom"",""#.amount""]}",0xc932be3d9c1b9f24f339607e522f91282ee1a489,0x0034fb561597523cab1cc2e792deb10c3227a616dcf030b29f8a6bc1857e9a8d,"function swap(
+        string calldata aggregatorId,
+        IERC20 tokenFrom,
+        uint256 amount,
+        bytes calldata data
+    ) external payable whenNotPaused nonReentrant {
+        _swap(aggregatorId, tokenFrom, amount, data);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Aggregator ID"",""path"":""#.aggregatorId""},{""format"":""addressName"",""label"":""Token From"",""path"":""#.tokenFrom"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""#.tokenFrom""},""path"":""#.amount""},{""format"":""raw"",""label"":""Data"",""path"":""#.data""}],""intent"":""swap"",""required"":[""#.tokenFrom"",""#.amount""]}"
+0x0000000000001ff3684f28c67538d4d072c22734,0x2213bc0b,,,,,
+0x6307119078556fc8ad77781dfc67df20d75fb4f9,0xd7a08473,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Token"",""path"":""#.tokenAddress"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""#.tokenAddress""},""path"":""#.amount""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""#.deadline""},{""format"":""raw"",""label"":""V"",""path"":""#.v""},{""format"":""raw"",""label"":""R"",""path"":""#.r""},{""format"":""raw"",""label"":""S"",""path"":""#.s""},{""format"":""raw"",""label"":""Diamond Calldata"",""path"":""#.diamondCalldata""}],""intent"":""permitAndBridge"",""required"":[""#.tokenAddress"",""#.amount"",""#.deadline"",""#.v"",""#.r"",""#.s"",""#.diamondCalldata""]}",0xe1386e51f84363638d749f88fab1dd41ed003ffd,0x002d24f33bd6f697a364d05cc2b39a6b7047e0d2720f1588d3dec23fdca87eae,"function callDiamondWithEIP2612Signature(
+        address tokenAddress,
+        uint256 amount,
+        uint256 deadline,
+        uint8 v,
+        bytes32 r,
+        bytes32 s,
+        bytes calldata diamondCalldata
+    ) public payable returns (bytes memory) {
+        // call permit on token contract to register approval using signature
+        ERC20Permit(tokenAddress).permit(
+            msg.sender, // Ensure msg.sender is same wallet that signed permit
+            address(this),
+            amount,
+            deadline,
+            v,
+            r,
+            s
+        );
+
+        // deposit assets
+        LibAsset.transferFromERC20(
+            tokenAddress,
+            msg.sender,
+            address(this),
+            amount
+        );
+
+        // maxApprove token to diamond if current allowance is insufficient
+        LibAsset.maxApproveERC20(IERC20(tokenAddress), LIFI_DIAMOND, amount);
+
+        // call our diamond to execute calldata
+        return _executeCalldata(diamondCalldata);
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Token"",""path"":""#.tokenAddress"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""#.tokenAddress""},""path"":""#.amount""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""#.deadline""},{""format"":""raw"",""label"":""V"",""path"":""#.v""},{""format"":""raw"",""label"":""R"",""path"":""#.r""},{""format"":""raw"",""label"":""S"",""path"":""#.s""},{""format"":""raw"",""label"":""Diamond Calldata"",""path"":""#.diamondCalldata""}],""intent"":""permitAndBridge"",""required"":[""#.tokenAddress"",""#.amount"",""#.deadline"",""#.v"",""#.r"",""#.s"",""#.diamondCalldata""]}"
+0x5954ab967bc958940b7eb73ee84797dc8a2afbb9,0xc63389c3,"{""excluded"":[],""fields"":[{""format"":""nftName"",""label"":""NFT (MAYC)"",""params"":{""collectionPath"":""0x60e4d786628fea6478f785a6d7e704777c86a7c6""},""path"":""#._nfts.[].tokenId""},{""format"":""tokenAmount"",""label"":""ApeCoin amount"",""params"":{""tokenPath"":""0x4d224452801aced8b2f0aebe155379bb5d594381""},""path"":""#._nfts.[].amount""}],""intent"":""withdraw"",""required"":[]}",0x1e230288f4d93f52a0b4ca9688e03bfdb2840bca,0x00618b1d37b7c68746067fbccadf37309ead4f455f85ed74c631e6319e3b7c28,"function withdrawSelfMAYC(SingleNft[] calldata _nfts) external {
+        _withdrawNft(MAYC_POOL_ID, _nfts, msg.sender);
+    }","{""excluded"":[],""fields"":[{""format"":""nftName"",""label"":""NFT (MAYC)"",""params"":{""collectionPath"":""0x60e4d786628fea6478f785a6d7e704777c86a7c6""},""path"":""#._nfts.[].tokenId""},{""format"":""tokenAmount"",""label"":""ApeCoin amount"",""params"":{""tokenPath"":""0x4d224452801aced8b2f0aebe155379bb5d594381""},""path"":""#._nfts.[].amount""}],""intent"":""withdraw"",""required"":[]}"
+0x6307119078556fc8ad77781dfc67df20d75fb4f9,0x0193b9fc,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Diamond calldata"",""path"":""_diamondCalldata""},{""format"":""raw"",""label"":""Permit"",""path"":""_permit""},{""format"":""addressName"",""label"":""Token"",""path"":""_permit.permitted.token"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""_permit.permitted.token""},""path"":""_permit.permitted.amount""},{""format"":""raw"",""label"":""Nonce"",""path"":""_permit.nonce""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Permit deadline"",""path"":""_permit.deadline""},{""format"":""raw"",""label"":""Signature"",""path"":""_signature""}],""intent"":""swap"",""required"":[""_diamondCalldata"",""_permit.permitted.token"",""_permit.permitted.amount"",""_permit.nonce"",""_permit.deadline"",""_signature""]}",0x7b85eea73c14bab4df39e7a4c161f16f18c9249e,0x0015f1f2735f40decedc32ab83d4e35465c570d56ef2b4652f85014ecae889ca,"function callDiamondWithPermit2(
+        bytes calldata _diamondCalldata,
+        ISignatureTransfer.PermitTransferFrom calldata _permit,
+        bytes calldata _signature
+    ) external payable returns (bytes memory) {
+        PERMIT2.permitTransferFrom(
+            _permit,
+            ISignatureTransfer.SignatureTransferDetails({
+                to: address(this),
+                requestedAmount: _permit.permitted.amount
+            }),
+            msg.sender, // Ensure msg.sender is same wallet that signed permit
+            _signature
+        );
+
+        // maxApprove token to diamond if current allowance is insufficient
+        LibAsset.maxApproveERC20(
+            IERC20(_permit.permitted.token),
+            LIFI_DIAMOND,
+            _permit.permitted.amount
+        );
+
+        return _executeCalldata(_diamondCalldata);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Diamond calldata"",""path"":""_diamondCalldata""},{""format"":""raw"",""label"":""Permit"",""path"":""_permit""},{""format"":""addressName"",""label"":""Token"",""path"":""_permit.permitted.token"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""_permit.permitted.token""},""path"":""_permit.permitted.amount""},{""format"":""raw"",""label"":""Nonce"",""path"":""_permit.nonce""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Permit deadline"",""path"":""_permit.deadline""},{""format"":""raw"",""label"":""Signature"",""path"":""_signature""}],""intent"":""swap"",""required"":[""_diamondCalldata"",""_permit.permitted.token"",""_permit.permitted.amount"",""_permit.nonce"",""_permit.deadline"",""_signature""]}"
+0x0000000000000068f116a894984e2db1123eb395,0xe7acab24,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Fulfiller Conduit Key"",""path"":""#.fulfillerConduitKey""},{""format"":""addressName"",""label"":""Recipient"",""path"":""#.recipient"",""types"":[""eoa"",""wallet""]}],""intent"":""fulfill order"",""required"":[""#.fulfillerConduitKey"",""#.recipient""]}",0x9ddeae0ea63567fd965648820ae0b95841dd6163,0x013eafcca4b22f3236b95c6325fefe7e5f7f83a2daeec6158e04c7863a7e1ddb,"function fulfillAdvancedOrder(
+        /**
+         * @custom:name advancedOrder
+         */
+        AdvancedOrder calldata,
+        /**
+         * @custom:name criteriaResolvers
+         */
+        CriteriaResolver[] calldata,
+        bytes32 fulfillerConduitKey,
+        address recipient
+    ) external payable override returns (bool fulfilled) {
+        // Validate and fulfill the order.
+        fulfilled = _validateAndFulfillAdvancedOrder(
+            _toAdvancedOrderReturnType(_decodeAdvancedOrder)(
+                CalldataStart.pptr()
+            ),
+            _toCriteriaResolversReturnType(_decodeCriteriaResolvers)(
+                CalldataStart.pptrOffset(
+                    Offset_fulfillAdvancedOrder_criteriaResolvers
+                )
+            ),
+            fulfillerConduitKey,
+            _substituteCallerForEmptyRecipient(recipient)
+        );
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Fulfiller Conduit Key"",""path"":""#.fulfillerConduitKey""},{""format"":""addressName"",""label"":""Recipient"",""path"":""#.recipient"",""types"":[""eoa"",""wallet""]}],""intent"":""fulfill order"",""required"":[""#.fulfillerConduitKey"",""#.recipient""]}"
+0x6131b5fae19ea4f9d964eac0408e4408b66337b5,0xe21fd0e9,"{""excluded"":[""execution.approveTarget"",""execution.targetData"",""execution.clientData"",""execution.desc.permit"",""execution.desc.flags"",""execution.desc.srcReceivers.[]"",""execution.desc.srcAmounts.[]"",""execution.desc.feeReceivers.[]"",""execution.desc.feeAmounts.[]""],""fields"":[{""format"":""raw"",""label"":""Swap Execution"",""path"":""#.execution""},{""format"":""addressName"",""label"":""Swap Router/Call Target"",""path"":""execution.callTarget"",""source"":[""local"",""ens""],""types"":[""contract""]},{""format"":""addressName"",""label"":""Approve Target"",""path"":""execution.approveTarget"",""source"":[""local"",""ens""],""types"":[""contract""]},{""format"":""raw"",""label"":""Target Data"",""path"":""execution.targetData""},{""format"":""addressName"",""label"":""Source Token"",""path"":""execution.desc.srcToken"",""source"":[""local"",""ens""],""types"":[""token""]},{""format"":""addressName"",""label"":""Destination Token"",""path"":""execution.desc.dstToken"",""source"":[""local"",""ens""],""types"":[""token""]},{""format"":""addressName"",""label"":""Source Receivers"",""path"":""execution.desc.srcReceivers.[]"",""source"":[""local"",""ens""],""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Fee Receivers"",""path"":""execution.desc.feeReceivers.[]"",""source"":[""local"",""ens""],""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Destination Receiver"",""path"":""execution.desc.dstReceiver"",""source"":[""local"",""ens""],""types"":[""eoa"",""wallet""]},{""format"":""raw"",""label"":""Flags"",""path"":""execution.desc.flags""},{""format"":""raw"",""label"":""Permit Data"",""path"":""execution.desc.permit""},{""format"":""raw"",""label"":""Client Data"",""path"":""execution.clientData""}],""intent"":""swap"",""required"":[""execution.callTarget"",""execution.desc.srcToken"",""execution.desc.dstToken"",""execution.desc.amount""]}",0x45765f171867972b7640cb419557e6191ddab74c,0x009d34d12cfb175a27f1c2e48be1d6d33f05eb249688089747c522eb9c2a0888,"function swap(SwapExecutionParams calldata execution)
+    external
+    payable
+    returns (uint256 returnAmount, uint256 gasUsed)
+  {
+    uint256 gasBefore = gasleft();
+    SwapDescriptionV2 memory desc = execution.desc;
+
+    require(desc.minReturnAmount > 0, 'Min return should not be 0');
+    require(execution.targetData.length > 0, 'executorData should be not zero');
+
+    // simple mode swap
+    if (_flagsChecked(desc.flags, _SIMPLE_SWAP)) {
+      return
+        swapSimpleMode(IAggregationExecutor(execution.callTarget), desc, execution.targetData, execution.clientData);
+    }
+
+    _collectExtraETHIfNeeded(desc);
+    _permit(desc.srcToken, desc.amount, desc.permit);
+
+    bool feeInBps = _flagsChecked(desc.flags, _FEE_IN_BPS);
+    uint256 spentAmount;
+    address dstReceiver = desc.dstReceiver == address(0) ? msg.sender : desc.dstReceiver;
+    if (!_flagsChecked(desc.flags, _FEE_ON_DST)) {
+      // fee on src token
+      {
+        // take fee on srcToken
+        // deduct total swap amount
+        desc.amount = _takeFee(
+          desc.srcToken,
+          msg.sender,
+          desc.feeReceivers,
+          desc.feeAmounts,
+          _isETH(desc.srcToken) ? msg.value : desc.amount,
+          feeInBps
+        );
+
+        // transfer fund from msg.sender to our executor
+        _transferFromOrApproveTarget(msg.sender, address(0), desc, false);
+
+        // execute swap
+        (spentAmount, returnAmount) = _executeSwap(
+          execution.callTarget,
+          abi.encodeWithSelector(IAggregationExecutor.callBytes.selector, execution.targetData),
+          desc,
+          _isETH(desc.srcToken) ? desc.amount : 0,
+          dstReceiver
+        );
+      }
+    } else {
+      // fee on dst token
+      // router get dst token first
+      uint256 initialDstReceiverBalance = _getBalance(desc.dstToken, dstReceiver);
+
+      // transfer fund from msg.sender to our executor
+      _transferFromOrApproveTarget(msg.sender, address(0), desc, false);
+
+      // swap to receive dstToken on this router
+      (spentAmount, returnAmount) = _executeSwap(
+        execution.callTarget,
+        abi.encodeWithSelector(IAggregationExecutor.callBytes.selector, execution.targetData),
+        desc,
+        _isETH(desc.srcToken) ? msg.value : 0,
+        address(this)
+      );
+
+      {
+        // then take fee on dst token
+        uint256 leftAmount = _takeFee(
+          desc.dstToken,
+          address(this),
+          desc.feeReceivers,
+          desc.feeAmounts,
+          returnAmount,
+          feeInBps
+        );
+        _doTransferERC20(desc.dstToken, address(this), dstReceiver, leftAmount);
+      }
+
+      returnAmount = _getBalance(desc.dstToken, dstReceiver) - initialDstReceiverBalance;
+    }
+    _checkReturnAmount(spentAmount, returnAmount, desc);
+
+    emit Swapped(msg.sender, desc.srcToken, desc.dstToken, dstReceiver, spentAmount, returnAmount);
+    emit Exchange(execution.callTarget, returnAmount, _isETH(desc.dstToken) ? WETH : address(desc.dstToken));
+    emit ClientData(execution.clientData);
+
+    unchecked {
+      gasUsed = gasBefore - gasleft();
+    }
+  }","{""excluded"":[""execution.approveTarget"",""execution.targetData"",""execution.clientData"",""execution.desc.permit"",""execution.desc.flags"",""execution.desc.srcReceivers.[]"",""execution.desc.srcAmounts.[]"",""execution.desc.feeReceivers.[]"",""execution.desc.feeAmounts.[]""],""fields"":[{""format"":""raw"",""label"":""Swap Execution"",""path"":""#.execution""},{""format"":""addressName"",""label"":""Swap Router/Call Target"",""path"":""execution.callTarget"",""source"":[""local"",""ens""],""types"":[""contract""]},{""format"":""addressName"",""label"":""Approve Target"",""path"":""execution.approveTarget"",""source"":[""local"",""ens""],""types"":[""contract""]},{""format"":""raw"",""label"":""Target Data"",""path"":""execution.targetData""},{""format"":""addressName"",""label"":""Source Token"",""path"":""execution.desc.srcToken"",""source"":[""local"",""ens""],""types"":[""token""]},{""format"":""addressName"",""label"":""Destination Token"",""path"":""execution.desc.dstToken"",""source"":[""local"",""ens""],""types"":[""token""]},{""format"":""addressName"",""label"":""Source Receivers"",""path"":""execution.desc.srcReceivers.[]"",""source"":[""local"",""ens""],""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Fee Receivers"",""path"":""execution.desc.feeReceivers.[]"",""source"":[""local"",""ens""],""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Destination Receiver"",""path"":""execution.desc.dstReceiver"",""source"":[""local"",""ens""],""types"":[""eoa"",""wallet""]},{""format"":""raw"",""label"":""Flags"",""path"":""execution.desc.flags""},{""format"":""raw"",""label"":""Permit Data"",""path"":""execution.desc.permit""},{""format"":""raw"",""label"":""Client Data"",""path"":""execution.clientData""}],""intent"":""swap"",""required"":[""execution.callTarget"",""execution.desc.srcToken"",""execution.desc.dstToken"",""execution.desc.amount""]}"
+0x5954ab967bc958940b7eb73ee84797dc8a2afbb9,0x26fb2249,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""BAYC Pair Withdrawals"",""path"":""_baycPairs""},{""format"":""raw"",""label"":""MAYC Pair Withdrawals"",""path"":""_maycPairs""}],""intent"":""withdraw"",""required"":[""_baycPairs"",""_maycPairs""]}",0xf11777f2f05c1cbe4d21a6d4cf8200c944a404d9,0x005fd66f634be57aa8962a7f7d0ed111ce1063acf988f6f2a5b019e47b5dc687,"function withdrawBAKC(PairNftWithdrawWithAmount[] calldata _baycPairs, PairNftWithdrawWithAmount[] calldata _maycPairs) external {
+        updatePool(BAKC_POOL_ID);
+        _withdrawPairNft(BAYC_POOL_ID, _baycPairs);
+        _withdrawPairNft(MAYC_POOL_ID, _maycPairs);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""BAYC Pair Withdrawals"",""path"":""_baycPairs""},{""format"":""raw"",""label"":""MAYC Pair Withdrawals"",""path"":""_maycPairs""}],""intent"":""withdraw"",""required"":[""_baycPairs"",""_maycPairs""]}"
+0x0000000000000068f116a894984e2db1123eb395,0x00000000,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Offerer"",""path"":""arg.offerer"",""source"":[""local"",""ens""],""types"":[""wallet"",""eoa""]},{""format"":""addressName"",""label"":""Zone"",""path"":""arg.zone"",""source"":[""local""],""types"":[""contract""]},{""format"":""addressName"",""label"":""Offer Token Address"",""path"":""arg.offerToken"",""source"":[""local""],""types"":[""collection""]},{""format"":""nftName"",""label"":""Token ID"",""params"":{""collectionPath"":""arg.offerToken""},""path"":""arg.offerIdentifier""},{""format"":""raw"",""label"":""Offer Amount"",""path"":""arg.offerAmount""},{""format"":""addressName"",""label"":""Consideration Token"",""path"":""arg.considerationToken"",""source"":[""local""],""types"":[""wallet"",""eoa"",""contract"",""token""]},{""format"":""raw"",""label"":""Consideration Identifier"",""path"":""arg.considerationIdentifier""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Start Time"",""path"":""arg.startTime""},{""encoding"":""timestamp"",""format"":""date"",""label"":""End Time"",""path"":""arg.endTime""},{""format"":""addressName"",""label"":""Offerer Conduit Key"",""path"":""arg.offererConduitKey"",""source"":[""local""],""types"":[""contract""]},{""format"":""addressName"",""label"":""Fulfiller Conduit Key"",""path"":""arg.fulfillerConduitKey"",""source"":[""local""],""types"":[""contract""]},{""format"":""raw"",""label"":""Basic Order Type"",""path"":""arg.basicOrderType""},{""format"":""raw"",""label"":""Salt"",""path"":""arg.salt""},{""format"":""raw"",""label"":""Zone Hash"",""path"":""arg.zoneHash""},{""format"":""raw"",""label"":""Total Original Additional Recipients"",""path"":""arg.totalOriginalAdditionalRecipients""},{""format"":""raw"",""label"":""Signature"",""path"":""arg.signature""},{""format"":""raw"",""label"":""Additional Recipients"",""path"":""arg.additionalRecipients""}],""intent"":""fulfill order"",""required"":[""arg.offerer"",""arg.zone"",""arg.offerToken"",""arg.offerIdentifier"",""arg.offerAmount"",""arg.considerationToken"",""arg.considerationAmount"",""arg.startTime"",""arg.endTime"",""arg.signature""]}",0x0f292e166a7205cd421618fc6338021a10702dcd,0x00357e39afa3af5f7f2f9e8fee9535154e3cc0258325b1ba2973e58bf551584f,"function fulfillBasicOrder_efficient_6GL6yc(
+        /**
+         * @custom:name parameters
+         */
+        BasicOrderParameters calldata
+    ) external payable override returns (bool fulfilled) {
+        // Validate and fulfill the basic order.
+        fulfilled = _validateAndFulfillBasicOrder();
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Offerer"",""path"":""arg.offerer"",""source"":[""local"",""ens""],""types"":[""wallet"",""eoa""]},{""format"":""addressName"",""label"":""Zone"",""path"":""arg.zone"",""source"":[""local""],""types"":[""contract""]},{""format"":""addressName"",""label"":""Offer Token Address"",""path"":""arg.offerToken"",""source"":[""local""],""types"":[""collection""]},{""format"":""nftName"",""label"":""Token ID"",""params"":{""collectionPath"":""arg.offerToken""},""path"":""arg.offerIdentifier""},{""format"":""raw"",""label"":""Offer Amount"",""path"":""arg.offerAmount""},{""format"":""addressName"",""label"":""Consideration Token"",""path"":""arg.considerationToken"",""source"":[""local""],""types"":[""wallet"",""eoa"",""contract"",""token""]},{""format"":""raw"",""label"":""Consideration Identifier"",""path"":""arg.considerationIdentifier""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Start Time"",""path"":""arg.startTime""},{""encoding"":""timestamp"",""format"":""date"",""label"":""End Time"",""path"":""arg.endTime""},{""format"":""addressName"",""label"":""Offerer Conduit Key"",""path"":""arg.offererConduitKey"",""source"":[""local""],""types"":[""contract""]},{""format"":""addressName"",""label"":""Fulfiller Conduit Key"",""path"":""arg.fulfillerConduitKey"",""source"":[""local""],""types"":[""contract""]},{""format"":""raw"",""label"":""Basic Order Type"",""path"":""arg.basicOrderType""},{""format"":""raw"",""label"":""Salt"",""path"":""arg.salt""},{""format"":""raw"",""label"":""Zone Hash"",""path"":""arg.zoneHash""},{""format"":""raw"",""label"":""Total Original Additional Recipients"",""path"":""arg.totalOriginalAdditionalRecipients""},{""format"":""raw"",""label"":""Signature"",""path"":""arg.signature""},{""format"":""raw"",""label"":""Additional Recipients"",""path"":""arg.additionalRecipients""}],""intent"":""fulfill order"",""required"":[""arg.offerer"",""arg.zone"",""arg.offerToken"",""arg.offerIdentifier"",""arg.offerAmount"",""arg.considerationToken"",""arg.considerationAmount"",""arg.startTime"",""arg.endTime"",""arg.signature""]}"
+0x6a000f20005980200259b80c5102003040001068,0xe3ead59e,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Executor"",""path"":""#.executor"",""types"":[""contract"",""eoa""]},{""format"":""raw"",""label"":""Swap Data"",""path"":""#.swapData""},{""format"":""tokenAmount"",""label"":""From Amount"",""params"":{""tokenPath"":""#.swapData.srcToken""},""path"":""#.swapData.fromAmount""},{""format"":""tokenAmount"",""label"":""Minimum To Receive"",""params"":{""tokenPath"":""#.swapData.destToken""},""path"":""#.swapData.toAmount""},{""format"":""tokenAmount"",""label"":""Quoted Amount"",""params"":{""tokenPath"":""#.swapData.destToken""},""path"":""#.swapData.quotedAmount""},{""format"":""addressName"",""label"":""Src Token"",""path"":""#.swapData.srcToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Dest Token"",""path"":""#.swapData.destToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Beneficiary"",""path"":""#.swapData.beneficiary"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""format"":""raw"",""label"":""Swap Metadata"",""path"":""#.swapData.metadata""},{""format"":""raw"",""label"":""Partner And Fee"",""path"":""#.partnerAndFee""},{""format"":""raw"",""label"":""Permit Data"",""path"":""#.permit""},{""format"":""raw"",""label"":""Executor Data"",""path"":""#.executorData""}],""intent"":""swap"",""required"":[""#.executor"",""#.swapData"",""#.swapData.fromAmount"",""#.swapData.toAmount"",""#.swapData.quotedAmount"",""#.swapData.srcToken"",""#.swapData.destToken""]}",0x76c2cd1b8a249f465f8445c455cb78e0eed36f1e,0x00cb231c7208d8e12b0cc5a42866a4852e1f0b7e6c247eb5ee55f0b8f44c332f,"function swapExactAmountIn(
+        address executor,
+        GenericData calldata swapData,
+        uint256 partnerAndFee,
+        bytes calldata permit,
+        bytes calldata executorData
+    )
+        external
+        payable
+        whenNotPaused
+        returns (uint256 receivedAmount, uint256 paraswapShare, uint256 partnerShare)
+    {
+        // Dereference swapData
+        IERC20 destToken = swapData.destToken;
+        IERC20 srcToken = swapData.srcToken;
+        uint256 amountIn = swapData.fromAmount;
+        uint256 minAmountOut = swapData.toAmount;
+        uint256 quotedAmountOut = swapData.quotedAmount;
+        address payable beneficiary = swapData.beneficiary;
+
+        // Check if beneficiary is valid
+        if (beneficiary == address(0)) {
+            beneficiary = payable(msg.sender);
+        }
+
+        // Check if toAmount is valid
+        if (minAmountOut == 0) {
+            revert InvalidToAmount();
+        }
+
+        // Check if srcToken is ETH
+        if (srcToken.isETH(amountIn) == 0) {
+            // Check the length of the permit field,
+            // if < 257 and > 0 we should execute regular permit
+            // and if it is >= 257 we execute permit2
+            if (permit.length < 257) {
+                // Permit if needed
+                if (permit.length > 0) {
+                    srcToken.permit(permit);
+                }
+                srcToken.safeTransferFrom(msg.sender, executor, amountIn);
+            } else {
+                // Otherwise Permit2.permitTransferFrom
+                permit2TransferFrom(permit, executor, amountIn);
+            }
+        }
+
+        // Execute swap
+        _callSwapExactAmountInExecutor(executor, executorData, amountIn);
+
+        // Check balance after swap
+        receivedAmount = destToken.getBalance(address(this));
+
+        // Check if swap succeeded
+        if (receivedAmount < minAmountOut) {
+            revert InsufficientReturnAmount();
+        }
+
+        // Process fees and transfer destToken to beneficiary
+        return processSwapExactAmountInFeesAndTransfer(
+            beneficiary, destToken, partnerAndFee, receivedAmount, quotedAmountOut
+        );
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Executor"",""path"":""#.executor"",""types"":[""contract"",""eoa""]},{""format"":""raw"",""label"":""Swap Data"",""path"":""#.swapData""},{""format"":""tokenAmount"",""label"":""From Amount"",""params"":{""tokenPath"":""#.swapData.srcToken""},""path"":""#.swapData.fromAmount""},{""format"":""tokenAmount"",""label"":""Minimum To Receive"",""params"":{""tokenPath"":""#.swapData.destToken""},""path"":""#.swapData.toAmount""},{""format"":""tokenAmount"",""label"":""Quoted Amount"",""params"":{""tokenPath"":""#.swapData.destToken""},""path"":""#.swapData.quotedAmount""},{""format"":""addressName"",""label"":""Src Token"",""path"":""#.swapData.srcToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Dest Token"",""path"":""#.swapData.destToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Beneficiary"",""path"":""#.swapData.beneficiary"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""format"":""raw"",""label"":""Swap Metadata"",""path"":""#.swapData.metadata""},{""format"":""raw"",""label"":""Partner And Fee"",""path"":""#.partnerAndFee""},{""format"":""raw"",""label"":""Permit Data"",""path"":""#.permit""},{""format"":""raw"",""label"":""Executor Data"",""path"":""#.executorData""}],""intent"":""swap"",""required"":[""#.executor"",""#.swapData"",""#.swapData.fromAmount"",""#.swapData.toAmount"",""#.swapData.quotedAmount"",""#.swapData.srcToken"",""#.swapData.destToken""]}"
+0x5182fede730b31a9cf7f49c5781214b4a99f2370,0xc7c7f5b3,"{""excluded"":[""#._sendParam.composeMsg"",""#._sendParam.oftCmd"",""#._sendParam.extraOptions"",""#._fee.lzTokenFee""],""fields"":[{""format"":""raw"",""label"":""Send Parameters"",""path"":""#._sendParam""},{""format"":""raw"",""label"":""Messaging Fee"",""path"":""#._fee""},{""format"":""addressName"",""label"":""Refund Address"",""path"":""#._refundAddress"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]}],""intent"":""bridge"",""required"":[""#._sendParam.amountLD"",""#._sendParam.dstEid"",""#._sendParam.to""]}",0x1fae9bc506ff00e3c44dfc969b96e8253d479f81,0x00030aff3861e131321a6870df5f0125933e383e97dd57a25ee629d70007639e,"function send(
+        SendParam calldata _sendParam,
+        MessagingFee calldata _fee,
+        address _refundAddress
+    ) external payable virtual returns (MessagingReceipt memory msgReceipt, OFTReceipt memory oftReceipt) {
+        // @dev Applies the token transfers regarding this send() operation.
+        // - amountSentLD is the amount in local decimals that was ACTUALLY sent/debited from the sender.
+        // - amountReceivedLD is the amount in local decimals that will be received/credited to the recipient on the remote OFT instance.
+        (uint256 amountSentLD, uint256 amountReceivedLD) = _debit(
+            msg.sender,
+            _sendParam.amountLD,
+            _sendParam.minAmountLD,
+            _sendParam.dstEid
+        );
+
+        // @dev Builds the options and OFT message to quote in the endpoint.
+        (bytes memory message, bytes memory options) = _buildMsgAndOptions(_sendParam, amountReceivedLD);
+
+        // @dev Sends the message to the LayerZero endpoint and returns the LayerZero msg receipt.
+        msgReceipt = _lzSend(_sendParam.dstEid, message, options, _fee, _refundAddress);
+        // @dev Formulate the OFT receipt.
+        oftReceipt = OFTReceipt(amountSentLD, amountReceivedLD);
+
+        emit OFTSent(msgReceipt.guid, _sendParam.dstEid, msg.sender, amountSentLD, amountReceivedLD);
+    }","{""excluded"":[""#._sendParam.composeMsg"",""#._sendParam.oftCmd"",""#._sendParam.extraOptions"",""#._fee.lzTokenFee""],""fields"":[{""format"":""raw"",""label"":""Send Parameters"",""path"":""#._sendParam""},{""format"":""raw"",""label"":""Messaging Fee"",""path"":""#._fee""},{""format"":""addressName"",""label"":""Refund Address"",""path"":""#._refundAddress"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]}],""intent"":""bridge"",""required"":[""#._sendParam.amountLD"",""#._sendParam.dstEid"",""#._sendParam.to""]}"
+0x0c9a3dd6b8f28529d72d7f9ce918d493519ee383,0xc16ae7a4,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Batch Items"",""path"":""items""},{""format"":""addressName"",""label"":""Target Contract"",""path"":""#.items.[].targetContract"",""types"":[""contract"",""wallet"",""eoa"",""token"",""collection""]},{""format"":""addressName"",""label"":""On Behalf Of"",""path"":""#.items.[].onBehalfOfAccount"",""types"":[""wallet"",""eoa""]},{""format"":""raw"",""label"":""Call Data"",""path"":""#.items.[].data""}],""intent"":""batch"",""required"":[""items""]}",0xfa18700c4a18da6798529df70c1c08db89fce94b,0x0031527347b9b8088941ab313f91ea0f399f06fca7e096477e156f19359ccec4,"function batch(BatchItem[] calldata items) public payable virtual nonReentrantChecksAndControlCollateral {
+        EC contextCache = executionContext;
+        executionContext = contextCache.setChecksDeferred();
+
+        uint256 length = items.length;
+        for (uint256 i; i < length; ++i) {
+            BatchItem calldata item = items[i];
+            (bool success, bytes memory result) =
+                callWithAuthenticationInternal(item.targetContract, item.onBehalfOfAccount, item.value, item.data);
+
+            if (!success) revertBytes(result);
+        }
+
+        restoreExecutionContext(contextCache);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Batch Items"",""path"":""items""},{""format"":""addressName"",""label"":""Target Contract"",""path"":""#.items.[].targetContract"",""types"":[""contract"",""wallet"",""eoa"",""token"",""collection""]},{""format"":""addressName"",""label"":""On Behalf Of"",""path"":""#.items.[].onBehalfOfAccount"",""types"":[""wallet"",""eoa""]},{""format"":""raw"",""label"":""Call Data"",""path"":""#.items.[].data""}],""intent"":""batch"",""required"":[""items""]}"
+0xcf5540fffcdc3d510b18bfca6d2b9987b0772559,0x83bd37f9,"{""excluded"":[],""fields"":[],""intent"":""swap"",""required"":[]}",0x2060152cef4a8c57e6e7f8bad5ce39e6cf83cb75,0x001361741ddd6f5f03be6a37ffcb2139fec2264a8791f929807f678261bdccf1,,"{""excluded"":[],""fields"":[],""intent"":""swap"",""required"":[]}"
+0x0190a2328e072fc5a7fa00f6c9ae2a16c7f4e32a,0x7b939232,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Depositor"",""path"":""#.depositor"",""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Recipient"",""path"":""#.recipient"",""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Input Token"",""path"":""#.inputToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Output Token"",""path"":""#.outputToken"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Input Amount"",""params"":{""tokenPath"":""#.inputToken""},""path"":""#.inputAmount""},{""format"":""tokenAmount"",""label"":""Output Amount"",""params"":{""tokenPath"":""#.outputToken""},""path"":""#.outputAmount""},{""format"":""raw"",""label"":""Destination Chain ID"",""path"":""#.destinationChainId""},{""format"":""addressName"",""label"":""Exclusive Relayer"",""path"":""#.exclusiveRelayer"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""encoding"":""timestamp"",""format"":""date"",""label"":""Quote Timestamp"",""path"":""#.quoteTimestamp""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Fill Deadline"",""path"":""#.fillDeadline""},{""format"":""raw"",""label"":""Exclusivity Parameter"",""path"":""#.exclusivityParameter""},{""format"":""raw"",""label"":""Message"",""path"":""#.message""}],""intent"":""bridge"",""required"":[""#.depositor"",""#.recipient"",""#.inputToken"",""#.outputToken"",""#.inputAmount"",""#.outputAmount"",""#.destinationChainId""]}",0xf149c1e591f02696fa25110a937fbcc96272f009,0x0063832adde3aec9994d3923e1250a753e0964cf0deb4f9b3c8282611f22370d,"function depositV3(
+        address depositor,
+        address recipient,
+        address inputToken,
+        address outputToken,
+        uint256 inputAmount,
+        uint256 outputAmount,
+        uint256 destinationChainId,
+        address exclusiveRelayer,
+        uint32 quoteTimestamp,
+        uint32 fillDeadline,
+        uint32 exclusivityParameter,
+        bytes calldata message
+    ) public payable override {
+        deposit(
+            depositor.toBytes32(),
+            recipient.toBytes32(),
+            inputToken.toBytes32(),
+            outputToken.toBytes32(),
+            inputAmount,
+            outputAmount,
+            destinationChainId,
+            exclusiveRelayer.toBytes32(),
+            quoteTimestamp,
+            fillDeadline,
+            exclusivityParameter,
+            message
+        );
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Depositor"",""path"":""#.depositor"",""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Recipient"",""path"":""#.recipient"",""types"":[""eoa"",""wallet""]},{""format"":""addressName"",""label"":""Input Token"",""path"":""#.inputToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Output Token"",""path"":""#.outputToken"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Input Amount"",""params"":{""tokenPath"":""#.inputToken""},""path"":""#.inputAmount""},{""format"":""tokenAmount"",""label"":""Output Amount"",""params"":{""tokenPath"":""#.outputToken""},""path"":""#.outputAmount""},{""format"":""raw"",""label"":""Destination Chain ID"",""path"":""#.destinationChainId""},{""format"":""addressName"",""label"":""Exclusive Relayer"",""path"":""#.exclusiveRelayer"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""encoding"":""timestamp"",""format"":""date"",""label"":""Quote Timestamp"",""path"":""#.quoteTimestamp""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Fill Deadline"",""path"":""#.fillDeadline""},{""format"":""raw"",""label"":""Exclusivity Parameter"",""path"":""#.exclusivityParameter""},{""format"":""raw"",""label"":""Message"",""path"":""#.message""}],""intent"":""bridge"",""required"":[""#.depositor"",""#.recipient"",""#.inputToken"",""#.outputToken"",""#.inputAmount"",""#.outputAmount"",""#.destinationChainId""]}"
+0x5954ab967bc958940b7eb73ee84797dc8a2afbb9,0xfe31446c,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""NFTs"",""path"":""_nfts""},{""format"":""nftName"",""label"":""Token Id"",""params"":{""collectionPath"":""BAYC""},""path"":""_nfts[].tokenId""},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""APECOIN""},""path"":""_nfts[].amount""}],""intent"":""withdraw"",""required"":[""_nfts[].tokenId"",""_nfts[].amount""]}",0xbba192f91dccaa7ad9e1d7150440ce70dba7ff93,0x014337c8686bdf5db75bbb0786f1b499564cf76c5323d07a28d8329e3f7d7d58,"function withdrawSelfBAYC(SingleNft[] calldata _nfts) external {
+        _withdrawNft(BAYC_POOL_ID, _nfts, msg.sender);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""NFTs"",""path"":""_nfts""},{""format"":""nftName"",""label"":""Token Id"",""params"":{""collectionPath"":""BAYC""},""path"":""_nfts[].tokenId""},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""APECOIN""},""path"":""_nfts[].amount""}],""intent"":""withdraw"",""required"":[""_nfts[].tokenId"",""_nfts[].amount""]}"
+0x0000000000000068f116a894984e2db1123eb395,0xf2d12b12,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Recipient"",""path"":""recipient"",""types"":[""eoa"",""wallet""]},{""format"":""raw"",""label"":""Advanced Orders"",""path"":""arg""},{""format"":""raw"",""label"":""Criteria Resolvers"",""path"":""arg_1""},{""format"":""raw"",""label"":""Fulfillments"",""path"":""arg_2""}],""intent"":""exchange"",""required"":[""arg"",""arg_1"",""arg_2"",""recipient""]}",0xf70bc6bbc4e37120a397c1e374efb62fc31feeb3,0x015af8164cdb77c6b99774747ed33062e5cdbb5837c53763b4166fddfad8c2c3,"function matchAdvancedOrders(
+        /**
+         * @custom:name advancedOrders
+         */
+        AdvancedOrder[] calldata,
+        /**
+         * @custom:name criteriaResolvers
+         */
+        CriteriaResolver[] calldata,
+        /**
+         * @custom:name fulfillments
+         */
+        Fulfillment[] calldata,
+        address recipient
+    ) external payable override returns (Execution[] memory /* executions */) {
+        // Validate and match the advanced orders using supplied fulfillments.
+        return
+            _matchAdvancedOrders(
+                _toAdvancedOrdersReturnType(_decodeAdvancedOrders)(
+                    CalldataStart.pptr()
+                ),
+                _toCriteriaResolversReturnType(_decodeCriteriaResolvers)(
+                    CalldataStart.pptrOffset(
+                        Offset_matchAdvancedOrders_criteriaResolvers
+                    )
+                ),
+                _toFulfillmentsReturnType(_decodeFulfillments)(
+                    CalldataStart.pptrOffset(
+                        Offset_matchAdvancedOrders_fulfillments
+                    )
+                ),
+                _substituteCallerForEmptyRecipient(recipient)
+            );
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Recipient"",""path"":""recipient"",""types"":[""eoa"",""wallet""]},{""format"":""raw"",""label"":""Advanced Orders"",""path"":""arg""},{""format"":""raw"",""label"":""Criteria Resolvers"",""path"":""arg_1""},{""format"":""raw"",""label"":""Fulfillments"",""path"":""arg_2""}],""intent"":""exchange"",""required"":[""arg"",""arg_1"",""arg_2"",""recipient""]}"
+0x45312ea0eff7e09c83cbe249fa1d7598c4c8cd4e,0x5c9c18e2,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Route"",""path"":""#._route.[]"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""format"":""raw"",""label"":""Swap parameters"",""path"":""#._swap_params.[]""},{""format"":""tokenAmount"",""label"":""Amount to swap"",""params"":{""tokenPath"":""#._route.[0]""},""path"":""#._amount""},{""format"":""tokenAmount"",""label"":""Minimum received"",""params"":{""tokenPath"":""#._route.[4]""},""path"":""#._min_dy""},{""format"":""addressName"",""label"":""Pools"",""path"":""#._pools.[]"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]}],""intent"":""swap"",""required"":[""#._route.[]"",""#._amount"",""#._min_dy"",""#._pools.[]""]}",0x452a9b8cde503a041de5586d64247843dac5ca57,0x0180f918cdd88b51fb1f3da2933c07b565819bb62d128a7031b18ebc89e86a35,,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Route"",""path"":""#._route.[]"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""format"":""raw"",""label"":""Swap parameters"",""path"":""#._swap_params.[]""},{""format"":""tokenAmount"",""label"":""Amount to swap"",""params"":{""tokenPath"":""#._route.[0]""},""path"":""#._amount""},{""format"":""tokenAmount"",""label"":""Minimum received"",""params"":{""tokenPath"":""#._route.[4]""},""path"":""#._min_dy""},{""format"":""addressName"",""label"":""Pools"",""path"":""#._pools.[]"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]}],""intent"":""swap"",""required"":[""#._route.[]"",""#._amount"",""#._min_dy"",""#._pools.[]""]}"
+0x77a6149395ca96b13df5bbd634965bcfbeedb1c9,0xcfd2afa9,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Claim ID"",""path"":""clainId""}],""intent"":""claim"",""required"":[""clainId""]}",0xe7e169d87b2b225478e4d23c10328919d600c4af,0x00f08d900a04d3d724c2b8829698b5cf1f8e6a5e3b19ea1b28350607d65baf1c,"function fullClaim(uint32 clainId) external payable nonReentrant {
+        require(!disabled, ClaimingDisabled());
+        uint256 userClaimable = claimable[msg.sender];
+        require(userClaimable > 0, NoClaimableTokens());
+
+        claimable[msg.sender] = 0;
+        totalClaimable -= userClaimable;
+
+        _send(msg.sender, userClaimable, clainId);
+        emit FullClaim(msg.sender, userClaimable);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Claim ID"",""path"":""clainId""}],""intent"":""claim"",""required"":[""clainId""]}"
+0xd01607c3c5ecaba394d8be377a08590149325722,0x474cf53d,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""On Behalf Of"",""path"":""#.onBehalfOf"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""format"":""raw"",""label"":""Referral Code"",""path"":""#.referralCode""}],""intent"":""deposit"",""required"":[""#.value"",""#.onBehalfOf""]}",0x7576b4a396400797cca2790356fff07da1b75dbf,0x0079715ef9a2f570628855b4788fb999e26fa91f36163d637cf44e59f592a6f4,,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""On Behalf Of"",""path"":""#.onBehalfOf"",""types"":[""wallet"",""eoa"",""contract"",""token"",""collection""]},{""format"":""raw"",""label"":""Referral Code"",""path"":""#.referralCode""}],""intent"":""deposit"",""required"":[""#.value"",""#.onBehalfOf""]}"
+0xc36442b4a4522e871399cd717abdd847ab11fe88,0x88316456,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Mint Parameters"",""path"":""#.params""},{""format"":""addressName"",""label"":""Token0"",""path"":""params.token0"",""types"":[""token""]},{""format"":""addressName"",""label"":""Token1"",""path"":""params.token1"",""types"":[""token""]},{""format"":""raw"",""label"":""Fee (pool fee tier)"",""path"":""params.fee""},{""format"":""raw"",""label"":""Tick Lower"",""path"":""params.tickLower""},{""format"":""raw"",""label"":""Tick Upper"",""path"":""params.tickUpper""},{""format"":""tokenAmount"",""label"":""Token0 Amount Desired"",""params"":{""tokenPath"":""params.token0""},""path"":""params.amount0Desired""},{""format"":""tokenAmount"",""label"":""Token1 Amount Desired"",""params"":{""tokenPath"":""params.token1""},""path"":""params.amount1Desired""},{""format"":""tokenAmount"",""label"":""Token0 Minimum Amount"",""params"":{""tokenPath"":""params.token0""},""path"":""params.amount0Min""},{""format"":""tokenAmount"",""label"":""Token1 Minimum Amount"",""params"":{""tokenPath"":""params.token1""},""path"":""params.amount1Min""},{""format"":""addressName"",""label"":""Recipient"",""path"":""params.recipient"",""types"":[""eoa"",""wallet""]},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""params.deadline""}],""intent"":""mint"",""required"":[""params.token0"",""params.token1"",""params.fee"",""params.tickLower"",""params.tickUpper"",""params.amount0Desired"",""params.amount1Desired"",""params.amount0Min"",""params.amount1Min"",""params.recipient"",""params.deadline""]}",0x15a69a9e55b691a11f3d341e3d086746c47a09b7,0x005c277d5eda5a41eb10b1d25c9889734738c48af8a39de6f00039da542801c3,"function mint(MintParams calldata params)
+        external
+        payable
+        override
+        checkDeadline(params.deadline)
+        returns (
+            uint256 tokenId,
+            uint128 liquidity,
+            uint256 amount0,
+            uint256 amount1
+        )
+    {
+        IUniswapV3Pool pool;
+        (liquidity, amount0, amount1, pool) = addLiquidity(
+            AddLiquidityParams({
+                token0: params.token0,
+                token1: params.token1,
+                fee: params.fee,
+                recipient: address(this),
+                tickLower: params.tickLower,
+                tickUpper: params.tickUpper,
+                amount0Desired: params.amount0Desired,
+                amount1Desired: params.amount1Desired,
+                amount0Min: params.amount0Min,
+                amount1Min: params.amount1Min
+            })
+        );
+
+        _mint(params.recipient, (tokenId = _nextId++));
+
+        bytes32 positionKey = PositionKey.compute(address(this), params.tickLower, params.tickUpper);
+        (, uint256 feeGrowthInside0LastX128, uint256 feeGrowthInside1LastX128, , ) = pool.positions(positionKey);
+
+        // idempotent set
+        uint80 poolId =
+            cachePoolKey(
+                address(pool),
+                PoolAddress.PoolKey({token0: params.token0, token1: params.token1, fee: params.fee})
+            );
+
+        _positions[tokenId] = Position({
+            nonce: 0,
+            operator: address(0),
+            poolId: poolId,
+            tickLower: params.tickLower,
+            tickUpper: params.tickUpper,
+            liquidity: liquidity,
+            feeGrowthInside0LastX128: feeGrowthInside0LastX128,
+            feeGrowthInside1LastX128: feeGrowthInside1LastX128,
+            tokensOwed0: 0,
+            tokensOwed1: 0
+        });
+
+        emit IncreaseLiquidity(tokenId, liquidity, amount0, amount1);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Mint Parameters"",""path"":""#.params""},{""format"":""addressName"",""label"":""Token0"",""path"":""params.token0"",""types"":[""token""]},{""format"":""addressName"",""label"":""Token1"",""path"":""params.token1"",""types"":[""token""]},{""format"":""raw"",""label"":""Fee (pool fee tier)"",""path"":""params.fee""},{""format"":""raw"",""label"":""Tick Lower"",""path"":""params.tickLower""},{""format"":""raw"",""label"":""Tick Upper"",""path"":""params.tickUpper""},{""format"":""tokenAmount"",""label"":""Token0 Amount Desired"",""params"":{""tokenPath"":""params.token0""},""path"":""params.amount0Desired""},{""format"":""tokenAmount"",""label"":""Token1 Amount Desired"",""params"":{""tokenPath"":""params.token1""},""path"":""params.amount1Desired""},{""format"":""tokenAmount"",""label"":""Token0 Minimum Amount"",""params"":{""tokenPath"":""params.token0""},""path"":""params.amount0Min""},{""format"":""tokenAmount"",""label"":""Token1 Minimum Amount"",""params"":{""tokenPath"":""params.token1""},""path"":""params.amount1Min""},{""format"":""addressName"",""label"":""Recipient"",""path"":""params.recipient"",""types"":[""eoa"",""wallet""]},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""params.deadline""}],""intent"":""mint"",""required"":[""params.token0"",""params.token1"",""params.fee"",""params.tickLower"",""params.tickUpper"",""params.amount0Desired"",""params.amount1Desired"",""params.amount0Min"",""params.amount1Min"",""params.recipient"",""params.deadline""]}"
+0x0e6590f64a82cbc838b2a087281689de1a5bc8e0,0x71ee95c0,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""User"",""path"":""#.users.[]"",""types"":[""wallet"",""eoa""]},{""format"":""addressName"",""label"":""Token"",""path"":""#.tokens.[]"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""#.tokens.[]""},""path"":""#.amounts.[]""},{""format"":""raw"",""label"":""Proof"",""path"":""#.proofs.[]""}],""intent"":""claim"",""required"":[""#.users.[]"",""#.tokens.[]"",""#.amounts.[]"",""#.proofs.[]""]}",0x809f771e81441352401b4e294ac84e728c38fccc,0x005b2f898cf717964546ff9d7487e52cf246728d528a094081135496536c3a2c,"function claim(
+        address[] calldata users,
+        address[] calldata tokens,
+        uint256[] calldata amounts,
+        bytes32[][] calldata proofs
+    ) external {
+        uint256 usersLength = users.length;
+        if (
+            usersLength == 0 ||
+            usersLength != tokens.length ||
+            usersLength != amounts.length ||
+            usersLength != proofs.length
+        ) revert InvalidLengths();
+
+        for (uint256 i; i < usersLength; ) {
+            address user = users[i];
+            address token = tokens[i];
+            uint256 amount = amounts[i];
+
+            // Only approved operator can claim for `user`
+            if (msg.sender != user && tx.origin != user && operators[user][msg.sender] == 0) revert NotWhitelisted();
+
+            // Verifying proof
+            bytes32 leaf = keccak256(abi.encode(user, token, amount));
+            if (!_verifyProof(leaf, proofs[i])) revert InvalidProof();
+
+            // Closing reentrancy gate here
+            uint256 toSend = amount - claimed[user][token].amount;
+            claimed[user][token] = Claim(SafeCast.toUint208(amount), uint48(block.timestamp), getMerkleRoot());
+
+            IERC20(token).safeTransfer(user, toSend);
+            emit Claimed(user, token, toSend);
+            unchecked {
+                ++i;
+            }
+        }
+    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""User"",""path"":""#.users.[]"",""types"":[""wallet"",""eoa""]},{""format"":""addressName"",""label"":""Token"",""path"":""#.tokens.[]"",""types"":[""token""]},{""format"":""tokenAmount"",""label"":""Amount"",""params"":{""tokenPath"":""#.tokens.[]""},""path"":""#.amounts.[]""},{""format"":""raw"",""label"":""Proof"",""path"":""#.proofs.[]""}],""intent"":""claim"",""required"":[""#.users.[]"",""#.tokens.[]"",""#.amounts.[]"",""#.proofs.[]""]}"
+0xba3cb449bd2b4adddbc894d8697f5170800eadec,0x322bba21,"{""excluded"":[""order.sellToken""],""fields"":[{""format"":""addressName"",""label"":""Buy Token"",""path"":""order.buyToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Receiver"",""path"":""order.receiver"",""types"":[""eoa"",""wallet""]},{""format"":""tokenAmount"",""label"":""Sell Amount"",""params"":{""tokenPath"":""order.sellToken""},""path"":""order.sellAmount""},{""format"":""tokenAmount"",""label"":""Buy Amount"",""params"":{""tokenPath"":""order.buyToken""},""path"":""order.buyAmount""},{""format"":""raw"",""label"":""App Data"",""path"":""order.appData""},{""format"":""tokenAmount"",""label"":""Fee Amount"",""params"":{""tokenPath"":""order.sellToken""},""path"":""order.feeAmount""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Valid Until"",""path"":""order.validTo""},{""format"":""raw"",""label"":""Partially Fillable"",""path"":""order.partiallyFillable""},{""format"":""raw"",""label"":""Quote ID"",""path"":""order.quoteId""}],""intent"":""createOrder"",""required"":[""order.buyToken"",""order.receiver"",""order.sellAmount"",""order.buyAmount"",""order.validTo""]}",0x51a56768dd4d255e9c9993d03100d3d10541f4e7,0x0035af5c0890b911854b61a1480528c1ed20d62e7dac24d4652e750e8a181b1d,"function createOrder(EthFlowOrder.Data calldata order)
+        external
+        payable
+        returns (bytes32 orderHash)
+    {
+        if (msg.value != order.sellAmount + order.feeAmount) {
+            revert IncorrectEthAmount();
+        }
+
+        if (0 == order.sellAmount) {
+            revert NotAllowedZeroSellAmount();
+        }
+
+        // solhint-disable-next-line not-rely-on-time
+        if (order.validTo < block.timestamp) {
+            revert OrderIsAlreadyExpired();
+        }
+
+        EthFlowOrder.OnchainData memory onchainData = EthFlowOrder.OnchainData(
+            msg.sender,
+            order.validTo
+        );
+
+        OnchainSignature memory signature = OnchainSignature(
+            OnchainSigningScheme.Eip1271,
+            abi.encodePacked(address(this))
+        );
+
+        // The data event field includes extra information needed to settle orders with the CoW Swap API.
+        bytes memory data = abi.encodePacked(
+            order.quoteId,
+            onchainData.validTo
+        );
+
+        orderHash = broadcastOrder(
+            onchainData.owner,
+            order.toCoWSwapOrder(wrappedNativeToken),
+            signature,
+            data
+        );
+
+        if (orders[orderHash].owner != EthFlowOrder.NO_OWNER) {
+            revert OrderIsAlreadyOwned(orderHash);
+        }
+
+        orders[orderHash] = onchainData;
+    }","{""excluded"":[""order.sellToken""],""fields"":[{""format"":""addressName"",""label"":""Buy Token"",""path"":""order.buyToken"",""types"":[""token""]},{""format"":""addressName"",""label"":""Receiver"",""path"":""order.receiver"",""types"":[""eoa"",""wallet""]},{""format"":""tokenAmount"",""label"":""Sell Amount"",""params"":{""tokenPath"":""order.sellToken""},""path"":""order.sellAmount""},{""format"":""tokenAmount"",""label"":""Buy Amount"",""params"":{""tokenPath"":""order.buyToken""},""path"":""order.buyAmount""},{""format"":""raw"",""label"":""App Data"",""path"":""order.appData""},{""format"":""tokenAmount"",""label"":""Fee Amount"",""params"":{""tokenPath"":""order.sellToken""},""path"":""order.feeAmount""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Valid Until"",""path"":""order.validTo""},{""format"":""raw"",""label"":""Partially Fillable"",""path"":""order.partiallyFillable""},{""format"":""raw"",""label"":""Quote ID"",""path"":""order.quoteId""}],""intent"":""createOrder"",""required"":[""order.buyToken"",""order.receiver"",""order.sellAmount"",""order.buyAmount"",""order.validTo""]}"
+0x00000000000000447e69651d841bd8d104bed493,0x30ff3140,"{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Delegate To"",""path"":""to"",""types"":[""eoa"",""wallet""]},{""format"":""raw"",""label"":""Rights Mask"",""path"":""rights""},{""format"":""raw"",""label"":""Enable Delegation"",""path"":""enable""}],""intent"":""delegate"",""required"":[""to"",""rights"",""enable""]}",0xd66f8eaf84b11654a19126a98a3f55b960846dd8,0x0098bdd9820fdbca4345b59a749d2b910dd865235b69457746bedfc0c3c28400,"function delegateAll(address to, bytes32 rights, bool enable) external payable override returns (bytes32 hash) {\n        hash = Hashes.allHash(msg.sender, rights, to);\n        bytes32 location = Hashes.location(hash);\n        address loadedFrom = _loadFrom(location);\n        if (enable) {\n            if (loadedFrom == Storage.DELEGATION_EMPTY) {\n                _pushDelegationHashes(msg.sender, to, hash);\n                _writeDelegationAddresses(location, msg.sender, to, address(0));\n                if (rights != \""\"") _writeDelegation(location, Storage.POSITIONS_RIGHTS, rights);\n            } else if (loadedFrom == Storage.DELEGATION_REVOKED) {\n                _updateFrom(location, msg.sender);\n            }\n        } else if (loadedFrom == msg.sender) {\n            _updateFrom(location, Storage.DELEGATION_REVOKED);\n        }\n        emit DelegateAll(msg.sender, to, rights, enable);\n    }","{""excluded"":[],""fields"":[{""format"":""addressName"",""label"":""Delegate To"",""path"":""to"",""types"":[""eoa"",""wallet""]},{""format"":""raw"",""label"":""Rights Mask"",""path"":""rights""},{""format"":""raw"",""label"":""Enable Delegation"",""path"":""enable""}],""intent"":""delegate"",""required"":[""to"",""rights"",""enable""]}"
+0x424bdbbaeda89732443fb1b737b6dc194a6ddbd5,0xae328590,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Bridge Data"",""path"":""#._bridgeData""},{""format"":""raw"",""label"":""Relay Data"",""path"":""#._relayData""}],""intent"":""bridge"",""required"":[""#._bridgeData"",""#._relayData""]}",0xffdd45d9b16205f5e701fa16d61b50a2f7952c34,0x000caedd94ed4778c0b5e2561faa00229e8f47549c48e1a1af8b4999de037250,"function startBridgeTokensViaRelay(
+        ILiFi.BridgeData calldata _bridgeData,
+        RelayData calldata _relayData
+    )
+        external
+        payable
+        nonReentrant
+        onlyValidQuote(_bridgeData, _relayData)
+        refundExcessNative(payable(msg.sender))
+        validateBridgeData(_bridgeData)
+        doesNotContainSourceSwaps(_bridgeData)
+        doesNotContainDestinationCalls(_bridgeData)
+    {
+        LibAsset.depositAsset(
+            _bridgeData.sendingAssetId,
+            _bridgeData.minAmount
+        );
+        _startBridge(_bridgeData, _relayData);
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Bridge Data"",""path"":""#._bridgeData""},{""format"":""raw"",""label"":""Relay Data"",""path"":""#._relayData""}],""intent"":""bridge"",""required"":[""#._bridgeData"",""#._relayData""]}"
+0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e,0xdd46508f,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Unlock Data"",""path"":""#.unlockData""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""#.deadline""}],""intent"":""modify liquidity"",""required"":[]}",0x47b47cf8f4762f2a2850e5560eb911472e9dd55a,0x004084e52fde49213b3f701651fb96ebd0c3bef3d7760ea9f49ef2af54a28f39,"function modifyLiquidities(bytes calldata unlockData, uint256 deadline)\n        external\n        payable\n        isNotLocked\n        checkDeadline(deadline)\n    {\n        _executeActions(unlockData);\n    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Unlock Data"",""path"":""#.unlockData""},{""encoding"":""timestamp"",""format"":""date"",""label"":""Deadline"",""path"":""#.deadline""}],""intent"":""modify liquidity"",""required"":[]}"
+0x373dba2055ad40cb4815148bc47cd1dc16e92e44,0x60fc8466,"{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Call"",""path"":""calls""}],""intent"":""multicall"",""required"":[]}",0x68b1c5deaf2b5de25d7eed4e6d453acb0502177d,0x0017481dc9d60be2d0e5bdfa609f1e8e7e1b62034aede73592b31ccf1c1aa9dc,"function multicall(Call3[] calldata calls) external payable returns (Result[] memory res) {
+        uint256 length = calls.length;
+        res = new Result[](length);
+        for (uint256 i = 0; i < length; i++) {
+            (bool success, bytes memory result) = _delegateToSelf(calls[i].callData, calls[i].allowFailure);
+            res[i] = Result(success, result);
+        }
+    }","{""excluded"":[],""fields"":[{""format"":""raw"",""label"":""Call"",""path"":""calls""}],""intent"":""multicall"",""required"":[]}"
