@@ -6,9 +6,10 @@ import generateERC7730 from "../generateFromERC7730";
 import OperationCarousel from "./operationCarousel";
 import { Button } from "~/components/ui/button";
 import { ArrowLeft } from "lucide-react";
+import { Suspense } from "react";
 // import { useState } from "react";
 
-export default function GeneratePage() {
+function GeneratePage() {
   const searchParams = useSearchParams();
   const address = searchParams.get("address");
   // const [operationIndex, setOperationIndex] = useState(0);
@@ -83,3 +84,13 @@ export default function GeneratePage() {
     </div>
   );
 }
+
+const FunctionAbove = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <GeneratePage />
+    </Suspense>
+  );
+};
+
+export default FunctionAbove;
