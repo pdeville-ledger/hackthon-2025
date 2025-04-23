@@ -6,12 +6,12 @@ import generateERC7730 from "../generateFromERC7730";
 import OperationCarousel from "./operationCarousel";
 import { Button } from "~/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+// import { useState } from "react";
 
 export default function GeneratePage() {
   const searchParams = useSearchParams();
   const address = searchParams.get("address");
-  const [operationIndex, setOperationIndex] = useState(0);
+  // const [operationIndex, setOperationIndex] = useState(0);
 
   const { data, error, isLoading } = useQuery({
     queryKey: ["generateERC7730", address],

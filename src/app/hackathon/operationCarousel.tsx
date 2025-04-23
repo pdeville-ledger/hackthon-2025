@@ -8,17 +8,12 @@ import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
 } from "~/components/ui/carousel";
 import { cn } from "~/lib/utils";
-import useOperationStore from "~/store/useOperationStore";
-import { useErc7730Store } from "~/store/erc7730Provider";
 import { getScreensForOperation } from "~/shared/getScreensForOperation";
 import { Device } from "~/components/devices/device";
 import operationScreens from "./operationScreens";
-import { Erc7730 } from "~/store/types";
-import { ExpendableOperationCard } from "./screens/expendableCard";
+import { type Erc7730 } from "~/store/types";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
