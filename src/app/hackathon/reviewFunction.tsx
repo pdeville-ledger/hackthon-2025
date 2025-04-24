@@ -47,6 +47,25 @@ const formatERC7730JSON = (json: string) => {
   };
 };
 
+const Loading = () => {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center">
+      {/* <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-gray-900" /> */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/laurent.png" alt="logo" className="h-56 w-56 animate-spin" />
+    </div>
+  );
+};
+
+const Error = ({ error }: { error: string }) => {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center">
+      <img src="/laurent.png" alt="logo" className="h-56 w-56 animate-spin" />
+      <div>Error: {error}</div>
+    </div>
+  );
+};
+
 function GeneratePage() {
   const searchParams = useSearchParams();
   const address = searchParams.get("address");
@@ -56,7 +75,8 @@ function GeneratePage() {
     queryKey: ["generateERC7730", address],
     queryFn: async () => {
       if (!address) {
-        throw new Error("No address provided in query parameters");
+        // eslint-disable-next-line @typescript-eslint/only-throw-error
+        throw { error: "No address provided in query parameters" };
       }
       // const result = await generateERC7730({
       //   input: address,
@@ -96,19 +116,19 @@ function GeneratePage() {
     );
   }, [operation]);
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <Loading />;
   }
 
   if (error) {
-    return <div>Error: {error.message}</div>;
+    return <Error error={'"No address provided in query parameters"'} />;
   }
 
   if (!address) {
-    return <div>Error: No address provided in query parameters</div>;
+    return <Error error="No address provided in query parameters" />;
   }
 
   if (!data) {
-    return <div>Error: No data returned from API</div>;
+    return <Error error="No data returned from API" />;
   }
 
   const operationName = operation?.FUNCTION_NAME ?? operation?.SELECTOR;
@@ -190,8 +210,9 @@ function GeneratePage() {
 
 const FunctionAbove = () => {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
+    <Suspense fallback={<Loading />}>
       <GeneratePage />
+      {/* <Loading /> */}
     </Suspense>
   );
 };
