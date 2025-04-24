@@ -169,7 +169,7 @@ function GeneratePage() {
 
       <OperationCarousel operation={formaterOperation} />
 
-      <div className="flex w-full flex-col items-center gap-4">
+      <div className="flex w-full flex-col items-center gap-2">
         <div className="grid w-[600px] grid-cols-2 flex-row justify-center gap-4">
           <Button
             variant="secondary"
@@ -185,12 +185,12 @@ function GeneratePage() {
           >
             Validate
           </Button>
-          <ExcludedFields excludedFields={formaterOperation?.excluded ?? []} />
-          <FunctionCode
-            functionCode={operation?.FUNCTION_BODY ?? ""}
-            contractAddress={operation?.TARGET_CONTRACT_ADDRESS ?? ""}
-          />
         </div>
+        <FunctionCode
+          functionCode={operation?.FUNCTION_BODY ?? ""}
+          contractAddress={operation?.TARGET_CONTRACT_ADDRESS ?? ""}
+        />
+        <ExcludedFields excludedFields={formaterOperation?.excluded ?? []} />
       </div>
 
       <div className="flex flex-row gap-4"></div>

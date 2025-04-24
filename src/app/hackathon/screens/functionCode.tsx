@@ -1,3 +1,4 @@
+import { CodeIcon } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -16,8 +17,8 @@ const FunctionCode = ({ functionCode, contractAddress }: Props) => {
     <div>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="secondary" className="w-full rounded-full">
-            View function code
+          <Button variant="link" className="w-full rounded-full">
+            View function code <CodeIcon className="h-4 w-4" />
           </Button>
         </DialogTrigger>
         <DialogContent className="bg-background text-foreground">
@@ -29,7 +30,7 @@ const FunctionCode = ({ functionCode, contractAddress }: Props) => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                https://etherscan
+                https://etherscan.io
               </a>
             </Button>
           </DialogHeader>

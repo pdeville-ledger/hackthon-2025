@@ -1,3 +1,4 @@
+import { SearchIcon } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,10 @@ const ExcludedFields = ({ excludedFields }: Props) => {
     <div>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="secondary" className="w-full rounded-full">
+          <Button
+            variant="link"
+            className="w-full rounded-full text-opacity-80"
+          >
             Excluded Fields
           </Button>
         </DialogTrigger>
