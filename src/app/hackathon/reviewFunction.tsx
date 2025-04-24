@@ -39,6 +39,7 @@ export interface FelixOperation {
 
 const formatERC7730JSON = (json: string) => {
   const parsed = JSON.parse(json) as FelixOperation;
+  console.log("parsed", parsed);
   return {
     excluded: parsed.excluded,
     fields: parsed.fields,
@@ -101,10 +102,6 @@ function GeneratePage() {
       }
 
       return additionalAiInformation;
-      // if (!result) {
-      //   throw new Error("No data returned from API");
-      // }
-      // return result;
     },
     enabled: !!address,
   });
@@ -127,7 +124,7 @@ function GeneratePage() {
     return <Error error="No address provided in query parameters" />;
   }
 
-  if (!data) {
+  if (!data || data.length === 0) {
     return <Error error="No data returned from API" />;
   }
 
