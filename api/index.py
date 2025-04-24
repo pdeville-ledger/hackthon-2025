@@ -67,7 +67,7 @@ def run_erc7730(params: Props):
         error_message = str(e)
         return JSONResponse(status_code=404, content={"message": error_message})
     
-CSV_PATH = '../database/daba_good.csv'
+CSV_PATH = '../database/latest.csv'
 
 
 @lru_cache(maxsize=1)
@@ -99,15 +99,17 @@ def get_target_contract_addresses():
                 "addresses": List[str]
             }
         }
+    load_env()
     """
     try:
+        load_env()
         addresses = read_contract_addresses()
-        return {
-            "status": "success",
-            "data": {
+        return JSONResponse(
+            status_code=200,
+            content={
                 "addresses": addresses
             }
-        }
+        )
     except HTTPException as e:
         return JSONResponse(
             status_code=e.status_code,
@@ -120,15 +122,21 @@ def get_target_contract_addresses():
 
 @app.get("/api/py/getTargetContractAddress/{address}")
 def get_target_contract_address(address: str):
+    load_env()
     path = os.path.join(os.path.dirname(__file__), CSV_PATH)
     try:
-        information = {}
+        information = []
         with open(path, 'r') as file:
             csv_reader = csv.DictReader(file)
             for row in csv_reader:
                 if row['TARGET_CONTRACT_ADDRESS'] == address:
-                    information = row
-        return information
+                    information.append(row)
+        return JSONResponse(
+            status_code=200,
+            content={
+                "data": information
+            }
+        )
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="CSV file not found")
     except Exception as e:

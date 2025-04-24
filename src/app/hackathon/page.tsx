@@ -21,7 +21,7 @@ const ClearSigningIcon = () => (
         y2="39"
         gradientUnits="userSpaceOnUse"
       >
-        <stop stop-opacity="0.7" />
+        <stop stopOpacity="0.7" />
         <stop offset="1" />
       </linearGradient>
     </defs>

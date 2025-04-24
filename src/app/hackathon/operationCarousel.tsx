@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-call */
 "use client";
 
 import * as React from "react";
@@ -10,10 +11,9 @@ import {
   CarouselItem,
 } from "~/components/ui/carousel";
 import { cn } from "~/lib/utils";
-import { getScreensForOperation } from "~/shared/getScreensForOperation";
+import { getScreensForOperation } from "./screens/getScreensForOperation";
 import { Device } from "~/components/devices/device";
 import operationScreens from "./operationScreens";
-import { type Erc7730 } from "~/store/types";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,11 +22,8 @@ import { AddressNameParametersFormSchema } from "../operations/fields/addressNam
 import { TokenAmountFieldFormSchema } from "../operations/fields/tokenAmountFormField";
 import { NftNameParametersFormSchema } from "../operations/fields/nftNameFieldForm";
 import { UnitParametersFormSchema } from "../operations/fields/unitFieldForm";
-import { convertOperationToSchema } from "~/lib/convertOperationToSchema";
+import { type FelixOperation } from "./reviewFunction";
 
-interface OperationCarouselProps {
-  data: Erc7730;
-}
 const FieldParams = z.union([
   DateFieldFormSchema,
   TokenAmountFieldFormSchema,
@@ -72,30 +69,22 @@ const OperationFormSchema = z.object({
 
 export type OperationFormType = z.infer<typeof OperationFormSchema>;
 
-const OperationCarousel = ({ data }: OperationCarouselProps) => {
+interface OperationCarouselProps {
+  operation: FelixOperation;
+}
+
+const OperationCarousel = ({ operation }: OperationCarouselProps) => {
   const [api, setApi] = useState<CarouselApi>();
   const [, setCount] = useState(0);
   const [selected, setSelected] = useState(0);
 
-  console.log(data);
-  const operation = Object.values(data.display.formats)[0];
-  const operationName = Object.keys(data.display.formats)[0] ?? "unknown";
+  const operationName = operation.intent;
   const operationMetadata = {
     operationName,
-    metadata: data.metadata,
+    metadata: {
+      owner: "none",
+    },
   };
-
-  console.log("operation", operation);
-  console.log("operationMetadata", operationMetadata);
-
-  const operationCheat = React.useMemo(
-    () => ({
-      ...operation,
-      intent: "transfer",
-      fields: operation?.fields ?? [],
-    }),
-    [operation],
-  );
 
   useEffect(() => {
     if (!api) {
@@ -119,29 +108,29 @@ const OperationCarousel = ({ data }: OperationCarouselProps) => {
     },
   });
 
-  const { watch } = form;
-
   useEffect(() => {
-    if (!operationCheat) return;
-    console.log("operationToEdit", operationCheat);
-    const defaultValues = convertOperationToSchema(operationCheat);
+    if (!operation) return;
 
-    console.log("defaultValues", defaultValues);
-    form.reset(defaultValues);
-  }, [operationCheat, form]);
+    form.reset({
+      intent: operation.intent,
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-explicit-any
+      fields: operation.fields.map((field: any) => ({
+        ...field,
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        params: field,
+      })) as OperationFormType["fields"],
+    });
+  }, [operation, form]);
 
-  if (!operationCheat || !operationMetadata) return null;
+  const screens = getScreensForOperation({
+    ...operation,
+  });
 
-  if (operationCheat.intent === "" || operationCheat.intent === null) {
-    return <div>Transaction is not clear sign</div>;
-  }
-  const screens = getScreensForOperation(operationCheat);
-  console.log("screens", screens);
   const fullOperationScreens = operationScreens(
     screens,
+    operation.intent,
     operationMetadata,
     form,
-    operationCheat,
   );
 
   return (

@@ -4,27 +4,26 @@ import { Device } from "~/components/devices/device";
 import { TitleScreen } from "~/components/devices/titleScreen";
 import { SignScreen } from "~/components/devices/signScreen";
 import { type Screen } from "~/shared/getScreensForOperation";
-import { type Erc7730, type Operation } from "~/store/types";
+import { type Erc7730 } from "~/store/types";
 import { type UseFormReturn } from "react-hook-form";
 import { type OperationFormType } from "./operationCarousel";
 import { FieldFormDialog } from "./screens/fieldFormDialog";
 
 const operationScreens = (
   screens: Screen[],
+  intent: string,
   metadata: {
     operationName: string;
     metadata: Erc7730["metadata"] | null;
   },
   form: UseFormReturn<OperationFormType>,
-  operationCheat: Operation,
 ) => {
   const totalPages = screens.length + 2;
 
-  console.log("operationScreens screens", screens);
   const titleScreen = (
     <>
       <TitleScreen
-        functionName={metadata?.operationName ?? "{functionName}"}
+        functionName={intent}
         type={"transaction"}
         owner={metadata?.metadata?.owner ?? ""}
       />
@@ -34,7 +33,7 @@ const operationScreens = (
 
   const reviewScreens = screens.map((screen, index) => (
     <>
-      <FieldFormDialog operation={operationCheat} form={form} screen={screen} />
+      <FieldFormDialog form={form} screen={screen} />
       <Device.Pagination current={index + 2} total={totalPages} />
     </>
   ));

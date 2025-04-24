@@ -2,17 +2,53 @@
 
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import generateERC7730 from "../generateFromERC7730";
 import OperationCarousel from "./operationCarousel";
 import { Button } from "~/components/ui/button";
 import { ArrowLeft } from "lucide-react";
-import { Suspense } from "react";
-// import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "~/components/ui/select";
+import { AIRecommendationIcon } from "./form/fieldForm";
+
+interface FELIX_DATA {
+  AI_EXPLANATIONS: string;
+  FUNCTION_BODY: string;
+  FUNCTION_SIGNATURE: string;
+  FUNCTION_NAME: string;
+  SELECTOR: string;
+  TARGET_CONTRACT_ADDRESS: string;
+  TX_HASH_EXAMPLE: string;
+  TX_SIGNER: string;
+  ERC7730_JSON_POST_PROCESSED: string;
+}
+
+export interface FelixOperation {
+  excluded: string[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  fields: Record<string, any>;
+  intent: string;
+  required: string[];
+}
+
+const formatERC7730JSON = (json: string) => {
+  const parsed = JSON.parse(json) as FelixOperation;
+  return {
+    excluded: parsed.excluded,
+    fields: parsed.fields,
+    intent: parsed.intent,
+    required: parsed.required,
+  };
+};
 
 function GeneratePage() {
   const searchParams = useSearchParams();
   const address = searchParams.get("address");
-  // const [operationIndex, setOperationIndex] = useState(0);
+  const [operation, setOperation] = useState<FELIX_DATA | null>(null);
 
   const { data, error, isLoading } = useQuery({
     queryKey: ["generateERC7730", address],
@@ -20,18 +56,43 @@ function GeneratePage() {
       if (!address) {
         throw new Error("No address provided in query parameters");
       }
-      const result = await generateERC7730({
-        input: address,
-        inputType: "address",
-      });
-      if (!result) {
-        throw new Error("No data returned from API");
+      // const result = await generateERC7730({
+      //   input: address,
+      //   inputType: "address",
+      // });
+
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      const additionalAiInformationData = await fetch(
+        `api/py/getTargetContractAddress/${address}`,
+      ).then((res) => res.json());
+
+      console.log("additionalAiInformationData", additionalAiInformationData);
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+      const additionalAiInformation: FELIX_DATA[] =
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        additionalAiInformationData.data;
+
+      console.log("additionalAiInformation", additionalAiInformation);
+      // console.log("result", result);
+      if (additionalAiInformation.length > 0 && additionalAiInformation[0]) {
+        setOperation(additionalAiInformation[0]);
       }
-      return result;
+
+      return additionalAiInformation;
+      // if (!result) {
+      //   throw new Error("No data returned from API");
+      // }
+      // return result;
     },
     enabled: !!address,
   });
-
+  useEffect(() => {
+    console.log("operation", operation);
+    console.log(
+      "ERC7730_JSON_POST_PROCESSED",
+      JSON.parse(operation?.ERC7730_JSON_POST_PROCESSED ?? "{}"),
+    );
+  }, [operation]);
   if (isLoading) {
     return <div>Loading...</div>;
   }
@@ -48,7 +109,7 @@ function GeneratePage() {
     return <div>Error: No data returned from API</div>;
   }
 
-  const operationName = Object.keys(data.display.formats)[0] ?? "unknown";
+  const operationName = operation?.FUNCTION_NAME ?? operation?.SELECTOR;
 
   return (
     <div className="flex flex-col items-start gap-4 p-4">
@@ -57,11 +118,43 @@ function GeneratePage() {
         See others operations
       </Button>
 
-      <div className="mt-4">
+      <div className="mt-4 flex flex-row items-center gap-4">
         <div className="text-2xl font-bold">{operationName}</div>
+        <Select
+          value={operation?.SELECTOR}
+          onValueChange={(value) => {
+            setOperation(
+              data.find((operation) => operation.SELECTOR === value) ?? null,
+            );
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select a operation" />
+          </SelectTrigger>
+          <SelectContent>
+            {data.map((operation) => (
+              <SelectItem key={operation.SELECTOR} value={operation.SELECTOR}>
+                {operation.FUNCTION_NAME} {operation.SELECTOR}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <OperationCarousel data={data} />
+      <OperationCarousel
+        operation={formatERC7730JSON(
+          operation?.ERC7730_JSON_POST_PROCESSED ?? "{}",
+        )}
+      />
+
+      {operation?.AI_EXPLANATIONS && (
+        <div className="rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
+          <div className="flex items-center gap-2">
+            <AIRecommendationIcon />
+            {operation.AI_EXPLANATIONS.replace(/^"|"$/g, "")}
+          </div>
+        </div>
+      )}
 
       <div className="flex w-full flex-col items-center gap-4">
         <div className="flex w-[600px] flex-row justify-center gap-4">

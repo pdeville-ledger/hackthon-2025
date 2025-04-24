@@ -16,26 +16,24 @@ import {
 import { type Screen } from "~/shared/getScreensForOperation";
 
 interface FieldFormDialogProps {
-  operation: Operation;
   form: UseFormReturn<OperationFormType>;
   screen: Screen;
 }
-export function FieldFormDialog({
-  operation,
-  form,
-  screen,
-}: FieldFormDialogProps) {
-  console.log("screen", screen);
-  console.log("operation", operation);
+export function FieldFormDialog({ form, screen }: FieldFormDialogProps) {
+  // console.log("screen", screen);
   return (
     <>
       <ul className="mx-auto w-full max-w-2xl gap-4">
-        {operation?.fields
+        {form
+          .watch("fields")
           ?.filter((field) => {
             if ("fields" in field) return false;
             return screen.map((item) => item.label).includes(field.label ?? "");
           })
           .map((field, index) => {
+            const equivalentScreen = screen.find(
+              (item) => item.label === field.label,
+            );
             const card = {
               title: field.path,
               description: "format" in field ? field.format : "",
@@ -46,18 +44,15 @@ export function FieldFormDialog({
               <Dialog key={`dialog-${card.title}-${index}`}>
                 <DialogTrigger className="w-full px-4 py-2 text-left text-black hover:bg-black/10">
                   <div className="flex flex-col justify-start">
-                    <Device.ContentText>{card.title}</Device.ContentText>
+                    <Device.ContentText>
+                      {equivalentScreen?.label}
+                    </Device.ContentText>
                     <Device.HeadingText>{card.description}</Device.HeadingText>
                   </div>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogTitle>{screen?.[index]?.label}</DialogTitle>
-                  <FieldForm
-                    field={field}
-                    form={form}
-                    index={index}
-                    operation={operation}
-                  />
+                  <FieldForm field={field} form={form} index={index} />
                 </DialogContent>
               </Dialog>
             );
