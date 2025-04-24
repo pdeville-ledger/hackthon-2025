@@ -67,7 +67,7 @@ def run_erc7730(params: Props):
         error_message = str(e)
         return JSONResponse(status_code=404, content={"message": error_message})
     
-CSV_PATH = '../database/latest.csv'
+CSV_PATH = '../database/final-csv.csv'
 
 
 @lru_cache(maxsize=1)
