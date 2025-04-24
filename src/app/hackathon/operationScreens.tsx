@@ -8,6 +8,7 @@ import { type Erc7730 } from "~/store/types";
 import { type UseFormReturn } from "react-hook-form";
 import { type OperationFormType } from "./operationCarousel";
 import { FieldFormDialog } from "./screens/fieldFormDialog";
+import { PencilIcon } from "lucide-react";
 
 const operationScreens = (
   screens: Screen[],

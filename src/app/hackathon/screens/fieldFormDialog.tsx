@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "~/components/ui/dialog";
 import { type Screen } from "~/shared/getScreensForOperation";
+import { PencilIcon } from "lucide-react";
 
 interface FieldFormDialogProps {
   form: UseFormReturn<OperationFormType>;
@@ -42,10 +43,11 @@ export function FieldFormDialog({ form, screen }: FieldFormDialogProps) {
             };
             return (
               <Dialog key={`dialog-${card.title}-${index}`}>
-                <DialogTrigger className="w-full px-4 py-2 text-left text-black hover:bg-black/10">
+                <DialogTrigger className="relative w-full px-4 py-2 text-left text-black hover:bg-black/10">
                   <div className="flex flex-col justify-start">
                     <Device.ContentText>
                       {equivalentScreen?.label}
+                      <PencilIcon className="absolute right-4 h-4 w-4" />
                     </Device.ContentText>
                     <Device.HeadingText>{card.description}</Device.HeadingText>
                   </div>

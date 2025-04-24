@@ -105,6 +105,7 @@ function GeneratePage() {
     },
     enabled: !!address,
   });
+
   useEffect(() => {
     console.log("operation", operation);
     console.log(
@@ -112,6 +113,7 @@ function GeneratePage() {
       JSON.parse(operation?.ERC7730_JSON_POST_PROCESSED ?? "{}"),
     );
   }, [operation]);
+
   if (isLoading) {
     return <Loading />;
   }
@@ -179,8 +181,9 @@ function GeneratePage() {
             variant="default"
             size="lg"
             className="flex-1 rounded-full py-5"
+            asChild
           >
-            Validate
+            <a href="/hackathon-win">Validate</a>
           </Button>
         </div>
         <FunctionCode
@@ -217,7 +220,6 @@ const FunctionAbove = () => {
   return (
     <Suspense fallback={<Loading />}>
       <GeneratePage />
-      {/* <Loading /> */}
     </Suspense>
   );
 };

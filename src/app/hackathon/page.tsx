@@ -1,6 +1,6 @@
 import ReviewFunction from "./reviewFunction";
 
-const ClearSigningIcon = () => (
+export const ClearSigningIcon = () => (
   <svg
     width="45"
     height="39"
