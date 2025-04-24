@@ -116,6 +116,7 @@ function GeneratePage() {
   const formaterOperation = formatERC7730JSON(
     operation?.ERC7730_JSON_POST_PROCESSED ?? "{}",
   );
+
   return (
     <div className="flex flex-col items-start gap-4 p-4">
       <Button variant="link">
@@ -165,7 +166,10 @@ function GeneratePage() {
             Validate
           </Button>
           <ExcludedFields excludedFields={formaterOperation?.excluded ?? []} />
-          <FunctionCode functionCode={operation?.FUNCTION_BODY ?? ""} />
+          <FunctionCode
+            functionCode={operation?.FUNCTION_BODY ?? ""}
+            contractAddress={operation?.TARGET_CONTRACT_ADDRESS ?? ""}
+          />
         </div>
       </div>
 

@@ -6,12 +6,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "~/components/ui/dialog";
-import { ScrollArea } from "~/components/ui/scroll-area";
 
 interface Props {
   functionCode: string;
+  contractAddress: string;
 }
-const FunctionCode = ({ functionCode }: Props) => {
+const FunctionCode = ({ functionCode, contractAddress }: Props) => {
   return (
     <div>
       <Dialog>
@@ -22,13 +22,20 @@ const FunctionCode = ({ functionCode }: Props) => {
         </DialogTrigger>
         <DialogContent className="bg-background text-foreground">
           <DialogHeader>
-            <DialogTitle>Edit</DialogTitle>
+            <DialogTitle>Function code</DialogTitle>
+            <Button variant="link" asChild>
+              <a
+                href={`https://etherscan.io/address/${contractAddress}#code`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                https://etherscan
+              </a>
+            </Button>
           </DialogHeader>
-          <ScrollArea className="h-full">
-            <pre className="overflow-x-auto rounded-md bg-muted p-2 text-sm text-muted-foreground">
-              {functionCode}
-            </pre>
-          </ScrollArea>
+          <pre className="overflow-auto rounded-md bg-muted p-2 text-sm text-muted-foreground">
+            {functionCode}
+          </pre>
         </DialogContent>
       </Dialog>
     </div>
