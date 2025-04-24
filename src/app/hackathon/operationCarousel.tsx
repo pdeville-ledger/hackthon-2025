@@ -141,7 +141,7 @@ const OperationCarousel = ({ operation }: OperationCarouselProps) => {
           opts={{
             align: "start",
           }}
-          className="w-full"
+          className="w-full max-w-[1200px]"
         >
           <CarouselContent className="">
             {fullOperationScreens.map((screen, index) => (

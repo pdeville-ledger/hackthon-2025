@@ -14,6 +14,8 @@ import {
   SelectItem,
 } from "~/components/ui/select";
 import { AIRecommendationIcon } from "./form/fieldForm";
+import ExcludedFields from "./screens/excludedFields";
+import FunctionCode from "./screens/functionCode";
 
 interface FELIX_DATA {
   AI_EXPLANATIONS: string;
@@ -111,6 +113,9 @@ function GeneratePage() {
 
   const operationName = operation?.FUNCTION_NAME ?? operation?.SELECTOR;
 
+  const formaterOperation = formatERC7730JSON(
+    operation?.ERC7730_JSON_POST_PROCESSED ?? "{}",
+  );
   return (
     <div className="flex flex-col items-start gap-4 p-4">
       <Button variant="link">
@@ -141,23 +146,10 @@ function GeneratePage() {
         </Select>
       </div>
 
-      <OperationCarousel
-        operation={formatERC7730JSON(
-          operation?.ERC7730_JSON_POST_PROCESSED ?? "{}",
-        )}
-      />
-
-      {operation?.AI_EXPLANATIONS && (
-        <div className="rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
-          <div className="flex items-center gap-2">
-            <AIRecommendationIcon />
-            {operation.AI_EXPLANATIONS.replace(/^"|"$/g, "")}
-          </div>
-        </div>
-      )}
+      <OperationCarousel operation={formaterOperation} />
 
       <div className="flex w-full flex-col items-center gap-4">
-        <div className="flex w-[600px] flex-row justify-center gap-4">
+        <div className="grid w-[600px] grid-cols-2 flex-row justify-center gap-4">
           <Button
             variant="secondary"
             size="lg"
@@ -172,8 +164,21 @@ function GeneratePage() {
           >
             Validate
           </Button>
+          <ExcludedFields excludedFields={formaterOperation?.excluded ?? []} />
+          <FunctionCode functionCode={operation?.FUNCTION_BODY ?? ""} />
         </div>
       </div>
+
+      <div className="flex flex-row gap-4"></div>
+
+      {operation?.AI_EXPLANATIONS && (
+        <div className="rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
+          <div className="flex items-center gap-2">
+            <AIRecommendationIcon />
+            {operation.AI_EXPLANATIONS.replace(/^"|"$/g, "")}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
