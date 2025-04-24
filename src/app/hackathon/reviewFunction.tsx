@@ -27,6 +27,7 @@ interface FELIX_DATA {
   TX_HASH_EXAMPLE: string;
   TX_SIGNER: string;
   ERC7730_JSON_POST_PROCESSED: string;
+  CONTRACT_NAME: string;
 }
 
 export interface FelixOperation {
@@ -137,33 +138,39 @@ function GeneratePage() {
   );
 
   return (
-    <div className="flex flex-col items-start gap-4 p-4">
-      <Button variant="link">
+    <div className="mt-6 flex flex-col items-start gap-8">
+      <Button variant="link" className="px-0">
         <ArrowLeft className="h-4 w-4" />
         See others operations
       </Button>
 
-      <div className="mt-4 flex flex-row items-center gap-4">
-        <div className="text-2xl font-bold">{operationName}</div>
-        <Select
-          value={operation?.SELECTOR}
-          onValueChange={(value) => {
-            setOperation(
-              data.find((operation) => operation.SELECTOR === value) ?? null,
-            );
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select a operation" />
-          </SelectTrigger>
-          <SelectContent>
-            {data.map((operation) => (
-              <SelectItem key={operation.SELECTOR} value={operation.SELECTOR}>
-                {operation.FUNCTION_NAME} {operation.SELECTOR}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div>
+        {operation?.CONTRACT_NAME && (
+          <div className="text-2xl font-bold">{operation?.CONTRACT_NAME}</div>
+        )}
+
+        <div className="flex flex-row items-center gap-4">
+          <div className="font-bold">{operationName}</div>
+          <Select
+            value={operation?.SELECTOR}
+            onValueChange={(value) => {
+              setOperation(
+                data.find((operation) => operation.SELECTOR === value) ?? null,
+              );
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select a operation" />
+            </SelectTrigger>
+            <SelectContent>
+              {data.map((operation) => (
+                <SelectItem key={operation.SELECTOR} value={operation.SELECTOR}>
+                  {operation.FUNCTION_NAME} {operation.SELECTOR}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <OperationCarousel operation={formaterOperation} />
@@ -172,14 +179,14 @@ function GeneratePage() {
         <div className="grid w-[600px] grid-cols-2 flex-row justify-center gap-4">
           <Button
             variant="secondary"
-            size="lg"
+            size="xl"
             className="flex-1 rounded-full py-5"
           >
             Request change
           </Button>
           <Button
             variant="default"
-            size="lg"
+            size="xl"
             className="flex-1 rounded-full py-5"
             asChild
           >
@@ -208,7 +215,7 @@ function GeneratePage() {
           <img
             src="/laurent.png"
             alt="logo"
-            className="absolute -right-12 -top-12 h-32 w-32"
+            className="absolute -right-14 -top-14 h-32 w-32"
           />
         </div>
       )}

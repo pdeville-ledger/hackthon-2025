@@ -14,7 +14,7 @@ interface Props {
 }
 const FunctionCode = ({ functionCode, contractAddress }: Props) => {
   return (
-    <div>
+    <div className="mt-2">
       <Dialog>
         <DialogTrigger asChild>
           <Button variant="link" className="w-full rounded-full">
