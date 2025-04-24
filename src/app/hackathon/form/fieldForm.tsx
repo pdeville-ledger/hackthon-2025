@@ -133,11 +133,13 @@ const FieldForm = ({ field, form, index }: Props) => {
               field is because
             </div>
           </div> */}
-          <Button size="lg" className="rounded-full py-3">
-            Apply edits
-          </Button>
-          <div className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-3 text-destructive hover:underline">
-            Delete field <Trash className="h-4 w-4" />
+          <div className="mt-4 flex flex-col gap-2">
+            <Button size="lg" className="rounded-full py-3">
+              Apply edits
+            </Button>
+            <div className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full py-3 text-destructive hover:underline">
+              Delete field <Trash className="h-4 w-4" />
+            </div>
           </div>
         </div>
       )}
