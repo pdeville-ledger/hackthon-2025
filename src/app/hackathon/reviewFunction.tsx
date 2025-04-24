@@ -196,12 +196,20 @@ function GeneratePage() {
       <div className="flex flex-row gap-4"></div>
 
       {operation?.AI_EXPLANATIONS && (
-        <div className="rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
-          <div className="flex flex-wrap items-center gap-2">
-            <AIRecommendationIcon />
-            <span className="font-semibold">Castill-o1</span>
-            {operation.AI_EXPLANATIONS.replace(/^"|"$/g, "")}
+        <div className="relative flex flex-row gap-4">
+          <div className="relative rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
+            <div className="flex flex-wrap items-center gap-2">
+              <AIRecommendationIcon />
+              <span className="font-semibold">Castill-o1</span>
+              {operation.AI_EXPLANATIONS.replace(/^"|"$/g, "")}
+            </div>
           </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/laurent.png"
+            alt="logo"
+            className="absolute -right-12 -top-12 h-32 w-32"
+          />
         </div>
       )}
     </div>
