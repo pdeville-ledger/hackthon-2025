@@ -17,7 +17,7 @@ const FunctionCode = ({ functionCode }: Props) => {
       <Dialog>
         <DialogTrigger asChild>
           <Button variant="secondary" className="w-full rounded-full">
-            Edit
+            View function code
           </Button>
         </DialogTrigger>
         <DialogContent className="bg-background text-foreground">
