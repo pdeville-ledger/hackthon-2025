@@ -3,7 +3,9 @@
 /* eslint-disable @next/next/no-img-element */
 import { Button } from "~/components/ui/button";
 import confettiAnimation from "./confetti.json";
-import Lottie from "lottie-react";
+import dynamic from "next/dynamic";
+
+const Lottie = dynamic(() => import("lottie-react"), { ssr: false });
 
 const HackathonWinInside = () => {
   return (
