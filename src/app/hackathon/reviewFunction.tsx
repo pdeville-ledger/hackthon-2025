@@ -177,8 +177,9 @@ function GeneratePage() {
 
       {operation?.AI_EXPLANATIONS && (
         <div className="rounded-lg bg-gradient-to-b from-[#E4E2F3] to-[#F5F4FA] p-4 text-[#6358B7]">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <AIRecommendationIcon />
+            <span className="font-semibold">Castill-o1</span>
             {operation.AI_EXPLANATIONS.replace(/^"|"$/g, "")}
           </div>
         </div>
